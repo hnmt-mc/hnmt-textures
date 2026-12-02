@@ -159,9 +159,14 @@ def first_person(grip, scale, yaw, side):
     return {'rotation': [0, yaw * side, 0], 'translation': translation, 'scale': [scale] * 3}
 
 
+# 剣のモデル上で、握った手の中心にあたる点（中心からの距離）。柄の端（-6）ではなく、鍔の近く（-3.5）。
+# 柄の端に合わせると、銃が、手より銃口の側へ 3 ドット近くずれて、手から浮いて見えた（2026-12-02、実機の画像）。
+SWORD_HAND_POINT = (-3.5, -3.5, 0)
+
+
 def sword_hand_third_person():
-    """バニラの剣の柄が、三人称で、手のどこに来るか（handheld の [0,-90,55]・[0,4,0.5]・0.85 から計算。display の座標）。"""
-    g = apply(rot(0, -90, 55), (-6, -6, 0))
+    """バニラの剣を握った手が、三人称で、どこに来るか（handheld の [0,-90,55]・[0,4,0.5]・0.85 から計算。display の座標）。"""
+    g = apply(rot(0, -90, 55), SWORD_HAND_POINT)
     return [(0, 4.0, 0.5)[i] + 0.85 * g[i] for i in range(3)]
 
 
