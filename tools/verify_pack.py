@@ -131,7 +131,7 @@ def verify():
             255,
         ) not in cast.get_flattened_data(), "cast rod must not have a line"
     meta = json.loads((PACK / "pack.mcmeta").read_text())["pack"]
-    assert meta["min_format"] == meta["max_format"] == 75
+    assert (meta["min_format"], meta["max_format"]) == (75, 97)  # 1.21.11 から 26.3 まで
     for variant in ("", "-3d"):
         archive = BUILD / {"": "hnmt-textures-flat.zip", "-3d": "hnmt-textures.zip"}[variant]
         if not archive.exists():

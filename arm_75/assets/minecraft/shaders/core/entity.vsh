@@ -49,7 +49,7 @@ void main() {
     overlayColor = texelFetch(Sampler1, UV1, 0);
 
     texCoord0 = UV0;
-    hnmtPosition = Position;
+    hnmtPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
 #ifdef APPLY_TEXTURE_MATRIX
     texCoord0 = (TextureMat * vec4(UV0, 0.0, 1.0)).xy;
 #endif

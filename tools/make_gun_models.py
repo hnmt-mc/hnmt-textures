@@ -193,7 +193,7 @@ GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 
 
 # ---- 一人称の腕 ----
-# 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダー（core/entity.fsh）の目印になる。
+# 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
 ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
 ARM_SIZE = 0.8
 # 手の位置から肩へ向かう向き（右手で持つとき）
@@ -245,9 +245,6 @@ def build():
         write_json(PACK / 'assets/hnmt/models/item/gun' / (name + '.json'), dict(base, display=display(grip, scale)))
         if name.endswith('_loaded'):   # 覗いているあいだ（右クリックを押している間）の、手に持った銃は、見えなくする
             write_json(PACK / 'assets/hnmt/models/item/gun' / (name.replace('_loaded', '_aim') + '.json'), dict(base, display=display(grip, scale, hidden=True)))
-    for gun, sides in ARMS.items():
-        for side in sides:
-            write_json(PACK / 'assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)), arm_model(gun, side))
     print('Wrote %d gun models' % len(models()))
 
 

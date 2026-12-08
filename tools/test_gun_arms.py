@@ -1,14 +1,17 @@
-"""一人称の腕の検査。銃の定義が本人の頭の描画を腕の形で足していることと、形の比がシェーダーの目印と一致することを確かめる。"""
+"""一人称の腕の検査。腕は版ごとの overlay にだけ入れ、対象外の版には銃だけが届くことと、
+どの版のシェーダーも同じ腕の処理を持つことを確かめる。"""
 import json
 import re
 import unittest
 
 from artwork import PACK
+import make_arm_overlays as overlays
 import make_gun_models as models
 import make_guns
 
-ASSETS = PACK / 'assets'
 GUNS = ('matchlock', 'matchlock_loaded', 'tanzutsu', 'tanzutsu_loaded')
+# 対象の版のリソースパック形式: 1.21.11、26.1〜26.1.2、26.2、26.3
+FORMATS = (75, 84, 88, 97)
 
 
 def specials(node):
@@ -22,53 +25,55 @@ def specials(node):
             yield from specials(value)
 
 
-def shader_signatures():
-    text = (ASSETS / 'minecraft/shaders/core/entity.fsh').read_text()
-    found = re.findall(r'HNMT_(RIGHT|LEFT)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', text)
-    return {side.lower(): tuple(float(v) for v in values) for side, *values in found}
+def read(path):
+    return json.loads(path.read_text())
 
 
 class GunArmTest(unittest.TestCase):
-    def definition(self, name):
-        return json.loads((ASSETS / 'hnmt/items/gun' / (name + '.json')).read_text())
+    def test_版ごとのoverlayを宣言している(self):
+        meta = read(PACK / 'pack.mcmeta')
+        self.assertEqual((75, 97), (meta['pack']['min_format'], meta['pack']['max_format']))
+        self.assertEqual([{'directory': 'arm_%d' % f, 'min_format': f, 'max_format': f} for f in FORMATS], meta['overlays']['entries'])
 
-    def test_定義は生成した内容と一致する(self):
+    def test_土台には腕もシェーダーもない(self):
+        self.assertFalse((PACK / 'assets/minecraft/shaders').exists())
+        self.assertFalse((PACK / 'assets/hnmt/models/item/gun/arm').exists())
         for name in GUNS:
-            self.assertEqual(make_guns.item_definition(name, 'gun'), self.definition(name), name)
+            definition = read(PACK / 'assets/hnmt/items/gun' / (name + '.json'))
+            self.assertEqual(make_guns.item_definition(name, 'gun'), definition, name)
+            self.assertEqual([], list(specials(definition)), name)
 
-    def test_腕は一人称で持ち主の見た目があるときだけ出る(self):
-        for name in GUNS:
-            text = json.dumps(self.definition(name))
-            self.assertIn('minecraft:has_component', text, name)
-            self.assertIn('minecraft:profile', text, name)
-            arms = list(specials(self.definition(name)))
-            self.assertEqual(2 if name.startswith('matchlock') else 1, len(arms), name)
-            for arm in arms:
-                self.assertEqual('minecraft:player_head', arm['model']['type'])
-                path = ASSETS / 'hnmt/models' / (arm['base'].split(':')[1] + '.json')
-                self.assertEqual({'firstperson_righthand', 'firstperson_lefthand'}, set(json.loads(path.read_text())['display']))
+    def test_腕は持ち主の見た目があるときだけ出る(self):
+        for fmt in FORMATS:
+            root = PACK / ('arm_%d' % fmt) / 'assets/hnmt'
+            for name in GUNS:
+                definition = read(root / 'items/gun' / (name + '.json'))
+                self.assertIn('"component": "minecraft:profile"', json.dumps(definition))
+                arms = list(specials(definition))
+                self.assertEqual(2 if name.startswith('matchlock') else 1, len(arms), name)
+                for arm in arms:
+                    self.assertEqual('minecraft:player_head', arm['model']['type'])
+                    # 26.1 から、頭の位置はアイテムの定義で指定する
+                    self.assertEqual(fmt >= 84, 'transformation' in arm, '%d %s' % (fmt, name))
+                    self.assertTrue((root / 'models' / (arm['base'].split(':')[1] + '.json')).exists())
+
+    def test_どの版も同じ腕の処理を持つASCIIのシェーダー(self):
+        for fmt in FORMATS:
+            core = PACK / ('arm_%d' % fmt) / 'assets/minecraft/shaders/core'
+            fsh = (core / 'entity.fsh').read_text(encoding='ascii')
+            vsh = (core / 'entity.vsh').read_text(encoding='ascii')
+            self.assertIn(overlays.FUNCTIONS, fsh)
+            self.assertIn('hnmtArmCoord(texCoord0', fsh)
+            self.assertNotIn('texture(Sampler0, texCoord0);', fsh)
+            self.assertIn('hnmtPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;', vsh)
 
     def test_腕の形の比はシェーダーの目印と同じ(self):
-        signatures = shader_signatures()
-        self.assertEqual({'right', 'left'}, set(signatures))
-        for path in (ASSETS / 'hnmt/models/item/gun/arm').glob('*.json'):
-            side = path.stem.rsplit('_', 1)[1]
-            for transform in json.loads(path.read_text())['display'].values():
-                sx, sy, sz = transform['scale']
-                for expected, actual in zip(signatures[side], (sy / sx, sy / sz, sz / sx)):
-                    self.assertAlmostEqual(expected, actual, delta=expected * 0.002, msg=path.name)
-                self.assertTrue(all(abs(v) <= 80 for v in transform['translation']))
-                self.assertTrue(all(0 < v <= 4 for v in transform['scale']))
-
-    def test_シェーダーはASCIIの文字だけ(self):
-        # GLSL 3.30 のソースは ASCII が前提。コメントでも、環境によって読み込みに失敗する
-        for path in (ASSETS / 'minecraft/shaders').rglob('*.?sh'):
-            self.assertTrue(path.read_bytes().isascii(), path.name)
-
-    def test_ふつうの頭とは見分けられる(self):
-        for signature in shader_signatures().values():
-            for ratio in signature:
-                self.assertGreater(abs(ratio - 1), 0.1)
+        found = re.findall(r'HNMT_(RIGHT|LEFT)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
+        signatures = {side.lower(): tuple(map(float, values)) for side, *values in found}
+        for side, (sx, sy, sz) in models.ARM_SHAPES.items():
+            for expected, actual in zip(signatures[side], (sy / sx, sy / sz, sz / sx)):
+                self.assertAlmostEqual(expected, actual, delta=expected * 0.002)
+                self.assertGreater(abs(expected - 1), 0.1)   # ふつうの頭と見分けられる
 
 
 if __name__ == '__main__':

@@ -22,7 +22,7 @@ Minecraft サーバー「日ノ本鯖」の、リソースパックの元デー�
 
 釣りの魚、カスタム釣竿、餌の見た目のリソースパックです。プラグイン（hnmt-core）は、アイテムの `item_model` で `hnmt:fish/<ID>`・`hnmt:rod/<ID>`・`hnmt:bait/<ID>` を指しているだけなので、**このパックを入れなければ、元のバニラの見た目で表示されます**（プラグインの動作は変わりません）。
 
-- 対象: Minecraft 1.21.11（`pack.mcmeta` の `min_format`・`max_format` は 75）。サーバーのバージョンを上げたときは、公式情報で確認してください。
+- 対象: Minecraft 1.21.11〜26.3（`pack.mcmeta` の `min_format` は 75、`max_format` は 97）。新しい版が出たときは、公式情報で確認し、「銃の一人称の腕」の overlay も足してください。
 - **ゲーム内での見え方は、まだ確認していません**（特に、3D版の GUI の中の角度と、額縁の向き）。
 
 ## 中身
@@ -363,9 +363,18 @@ build/venv/bin/python tools/verify_pack.py
 統合版では `tools/bedrock_bases.json` から生成した新しい `hnmt.json` を先に配置し、Geyserを再起動してから対応版hnmt-coreを導入してください。元アイテムを食料に揃えることで、ご飯にも通常の食事操作が使えます。Java版のモデル・テクスチャ画像の変更はありません。
 
 ## 銃の一人称の腕
-手に持った銃には、本人のスキンの腕が出ます（hnmt-gun 1.3.0 以降が、銃に持ち主の見た目を付けます）。本人の頭を細長く描き、`assets/minecraft/shaders/core/entity.vsh`・`entity.fsh` でスキンの腕の位置を読ませています。
-- この2つはバニラのシェーダーの写しに足したものです。Minecraft の版を上げるときは、新しい版のシェーダーに足し直してください。
-- 腕の形の比は、`tools/make_gun_models.py` の `ARM_SHAPES` と `entity.fsh` の値を合わせます（`tools/test_gun_arms.py` が比べます）。
+手に持った銃には、本人のスキンの腕が出ます（hnmt-gun 1.3.0 以降が、銃に持ち主の見た目を付けます）。本人の頭を細長く描き、シェーダー（`core/entity`）でスキンの腕の位置を読ませています。
+
+シェーダーは Minecraft の版ごとに書き方が違い、別の版のもので上書きすると**パック全体の読み込みに失敗します**。そのため、腕の定義とシェーダーは版ごとの overlay にだけ置いています。ほかの版には届かず、腕が出ないだけです。
+
+| overlay | Minecraft |
+|---|---|
+| `arm_75` | 1.21.11 |
+| `arm_84` | 26.1〜26.1.2 |
+| `arm_88` | 26.2 |
+| `arm_97` | 26.3 |
+
+- overlay の中身は手で直さず、公式クライアントの jar から作ります: `python3 tools/make_arm_overlays.py <各版の client.jar>`。版を足すときは `pack.mcmeta` と `tools/test_gun_arms.py` も合わせます。
+- 腕の処理は `make_arm_overlays.py` の `FUNCTIONS` です。ASCII の文字だけで書きます。値は面の「縦÷横」（前と後ろ、左右、上下の順）で、`make_gun_models.py` の `ARM_SHAPES` と合わせます。
 - シェーダー MOD を使う人には、正しく出ないことがあります。統合版には出ません。覗き込みの画面には出ません。
-- **ゲーム内の見え方は、まだ確認していません。**
-- シェーダーには ASCII の文字だけを書きます（日本語のコメントも入れません）。`entity.fsh` の `HNMT_RIGHT_ARM`・`HNMT_LEFT_ARM` は、面の「縦÷横」（前と後ろ、左右、上下の順）です。
+- **どの版でも、ゲーム内の見え方はまだ確認していません。**

@@ -5,6 +5,10 @@
 
 uniform sampler2D Sampler0;
 
+#ifdef DISSOLVE
+uniform sampler2D DissolveMaskSampler;
+#endif
+
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
 #ifdef PER_FACE_LIGHTING
@@ -13,8 +17,15 @@ in vec4 vertexPerFaceColorFront;
 #else
 in vec4 vertexColor;
 #endif
+
+#ifndef EMISSIVE
 in vec4 lightMapColor;
+#endif
+
+#ifndef NO_OVERLAY
 in vec4 overlayColor;
+#endif
+
 in vec2 texCoord0;
 in vec3 hnmtPosition;
 
@@ -57,23 +68,34 @@ vec2 hnmtArmCoord(vec2 coord, vec3 dx, vec3 dy, vec2 uvdx, vec2 uvdy) {
 out vec4 fragColor;
 
 void main() {
-    vec2 coord = hnmtArmCoord(texCoord0, dFdx(hnmtPosition), dFdy(hnmtPosition), dFdx(texCoord0), dFdy(texCoord0));
-    vec4 color = texture(Sampler0, coord);
+    vec4 color = texture(Sampler0, hnmtArmCoord(texCoord0, dFdx(hnmtPosition), dFdy(hnmtPosition), dFdx(texCoord0), dFdy(texCoord0)));
 #ifdef ALPHA_CUTOUT
     if (color.a < ALPHA_CUTOUT) {
         discard;
     }
 #endif
+
 #ifdef PER_FACE_LIGHTING
-    color *= (gl_FrontFacing ? vertexPerFaceColorFront : vertexPerFaceColorBack) * ColorModulator;
+    vec4 faceVertexColor = gl_FrontFacing ? vertexPerFaceColorFront : vertexPerFaceColorBack;
 #else
-    color *= vertexColor * ColorModulator;
+    vec4 faceVertexColor = vertexColor;
 #endif
+
+#ifdef DISSOLVE
+    if (faceVertexColor.a < texture(DissolveMaskSampler, texCoord0).a) {
+        discard;
+    }
+    // The dissolve effect entirely replaces translucency
+    faceVertexColor.a = 1.0;
+#endif
+
+    color *= faceVertexColor * ColorModulator;
 #ifndef NO_OVERLAY
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);
 #endif
 #ifndef EMISSIVE
     color *= lightMapColor;
 #endif
+
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 }
