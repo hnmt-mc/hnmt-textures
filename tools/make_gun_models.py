@@ -192,6 +192,39 @@ def display(grip, scale, hidden=False):
 GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 
 
+# ---- 一人称の腕 ----
+# 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
+ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
+ARM_SIZE = 0.8
+# 手の位置から肩へ向かう向き（右手で持つとき）
+ARM_DIRECTIONS = {'right': (0.35, -0.45, 0.82), 'left': (-0.75, -0.6, 0.28)}
+SUPPORT_POINT = (8, 6, 9)   # 火縄銃を支える左手が来る、銃のモデル上の点
+ARMS = {'matchlock': ('right', 'left'), 'tanzutsu': ('right',)}
+
+
+def arm_hand(gun, side):
+    """手の先が来る位置（display の座標）。右手は握り、左手は銃身の下。"""
+    if side == 'right': return SWORD_GRIP
+    grip, scale = GRIPS[gun]
+    held = first_person(grip, scale, 12, 1)
+    offset = apply(rot(0, 12, 0), [SUPPORT_POINT[i] - 8 for i in range(3)])
+    return [held['translation'][i] + scale * offset[i] for i in range(3)]
+
+
+def arm_model(gun, side):
+    """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。左手持ちの鏡写しは、クライアントがする。"""
+    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
+    direction = [v / length for v in ARM_DIRECTIONS[side]]
+    z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
+    x = math.atan2(direction[2], direction[1])
+    scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
+    hand = arm_hand(gun, side)
+    translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
+    transform = lambda mirror: {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z) * mirror, 2)],
+                                'translation': translation, 'scale': scale}
+    return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform(1), 'firstperson_lefthand': transform(-1)}}
+
+
 def models():
     """{'matchlock': (要素の並び, 握り, 倍率), ...}"""
     return {'matchlock': long_gun(False), 'matchlock_loaded': long_gun(True), 'tanzutsu': short_gun(False), 'tanzutsu_loaded': short_gun(True)}
