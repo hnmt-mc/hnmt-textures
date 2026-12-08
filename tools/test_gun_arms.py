@@ -60,6 +60,11 @@ class GunArmTest(unittest.TestCase):
                 self.assertTrue(all(abs(v) <= 80 for v in transform['translation']))
                 self.assertTrue(all(0 < v <= 4 for v in transform['scale']))
 
+    def test_シェーダーはASCIIの文字だけ(self):
+        # GLSL 3.30 のソースは ASCII が前提。コメントでも、環境によって読み込みに失敗する
+        for path in (ASSETS / 'minecraft/shaders').rglob('*.?sh'):
+            self.assertTrue(path.read_bytes().isascii(), path.name)
+
     def test_ふつうの頭とは見分けられる(self):
         for signature in shader_signatures().values():
             for ratio in signature:

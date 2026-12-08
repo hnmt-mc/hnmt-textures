@@ -368,3 +368,4 @@ build/venv/bin/python tools/verify_pack.py
 - 腕の形の比は、`tools/make_gun_models.py` の `ARM_SHAPES` と `entity.fsh` の値を合わせます（`tools/test_gun_arms.py` が比べます）。
 - シェーダー MOD を使う人には、正しく出ないことがあります。統合版には出ません。覗き込みの画面には出ません。
 - **ゲーム内の見え方は、まだ確認していません。**
+- シェーダーには ASCII の文字だけを書きます（日本語のコメントも入れません）。`entity.fsh` の `HNMT_RIGHT_ARM`・`HNMT_LEFT_ARM` は、面の「縦÷横」（前と後ろ、左右、上下の順）です。

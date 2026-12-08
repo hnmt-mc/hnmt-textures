@@ -26,7 +26,6 @@ out vec4 vertexColor;
 out vec4 lightMapColor;
 out vec4 overlayColor;
 out vec2 texCoord0;
-// 日ノ本: 一人称の腕の目印（形の縦横の比）を、fsh で測るための位置
 out vec3 hnmtPosition;
 
 void main() {
