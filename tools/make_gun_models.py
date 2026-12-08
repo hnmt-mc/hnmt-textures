@@ -195,24 +195,35 @@ GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 # ---- 一人称の腕 ----
 # 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
 ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
-ARM_SIZE = 0.8
-# 手の位置から肩へ向かう向き（右手で持つとき）
-ARM_DIRECTIONS = {'right': (0.35, -0.45, 0.82), 'left': (-0.75, -0.6, 0.28)}
-SUPPORT_POINT = (8, 6, 9)   # 火縄銃を支える左手が来る、銃のモデル上の点
+ARM_SIZE = 0.55
+# 手の位置から肩へ向かう向き（右手で持つとき）。手前（+z）を大きくすると、カメラに迫って巨大な塊になる
+ARM_DIRECTIONS = {'right': (0.45, -0.8, 0.4), 'left': (-0.6, -0.75, 0.25)}
+# 手の先が来る、銃のモデル上の点。握りの端は画面の下の外になるので、見える所に置く
+HAND_POINTS = {('matchlock', 'right'): (8, 9, 12), ('matchlock', 'left'): (8, 8, 5), ('tanzutsu', 'right'): (8, 8, 11)}
 ARMS = {'matchlock': ('right', 'left'), 'tanzutsu': ('right',)}
 
 
+def minecraft_rotation(degrees):
+    """クライアントの display の回転（X・Y・Z の順に掛ける）の行列。"""
+    x, y, z = map(math.radians, degrees)
+    mx = [[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]]
+    my = [[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]]
+    mz = [[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]]
+    mm = lambda a, b: [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return mm(mx, mm(my, mz))
+
+
 def arm_hand(gun, side):
-    """手の先が来る位置（display の座標）。右手は握り、左手は銃身の下。"""
-    if side == 'right': return SWORD_GRIP
+    """手の先が来る位置（display の座標）。"""
     grip, scale = GRIPS[gun]
     held = first_person(grip, scale, 12, 1)
-    offset = apply(rot(0, 12, 0), [SUPPORT_POINT[i] - 8 for i in range(3)])
+    offset = apply(rot(0, 12, 0), [HAND_POINTS[gun, side][i] - 8 for i in range(3)])
     return [held['translation'][i] + scale * offset[i] for i in range(3)]
 
 
 def arm_model(gun, side):
-    """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。左手持ちの鏡写しは、クライアントがする。"""
+    """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。
+    左手持ちのとき、クライアントは移動の x と回転の y・z を自分で反転するので、右手と同じ値を書く。"""
     length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
     direction = [v / length for v in ARM_DIRECTIONS[side]]
     z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
@@ -220,9 +231,8 @@ def arm_model(gun, side):
     scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
     hand = arm_hand(gun, side)
     translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
-    transform = lambda mirror: {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z) * mirror, 2)],
-                                'translation': translation, 'scale': scale}
-    return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform(1), 'firstperson_lefthand': transform(-1)}}
+    transform = {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z), 2)], 'translation': translation, 'scale': scale}
+    return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform, 'firstperson_lefthand': transform}}
 
 
 def models():

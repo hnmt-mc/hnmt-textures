@@ -1,6 +1,8 @@
 """一人称の腕の検査。腕は版ごとの overlay にだけ入れ、対象外の版には銃だけが届くことと、
 どの版のシェーダーも同じ腕の処理を持つことを確かめる。"""
+import itertools
 import json
+import math
 import re
 import unittest
 
@@ -66,6 +68,28 @@ class GunArmTest(unittest.TestCase):
             self.assertIn('hnmtArmCoord(texCoord0', fsh)
             self.assertNotIn('texture(Sampler0, texCoord0);', fsh)
             self.assertIn('hnmtPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;', vsh)
+
+    def arm_displays(self):
+        for gun, sides in models.ARMS.items():
+            for side in sides:
+                yield '%s %s' % (gun, side), read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)))['display']
+
+    def test_左利きは右利きの鏡写しになる(self):
+        # クライアントは左手持ちのとき、移動の x と回転の y・z の符号を自分で反転する。定義は右手と同じ値にする
+        for name, display in self.arm_displays():
+            self.assertEqual(display['firstperson_righthand'], display['firstperson_lefthand'], name)
+
+    def test_腕は太すぎずカメラに近づきすぎない(self):
+        # 近いと、画面の下で大きな一色の塊になる（2026-12-08 の実機）。手の描画の原点はカメラから奥へ 0.72
+        for name, display in self.arm_displays():
+            transform = display['firstperson_righthand']
+            x, _, z = map(math.radians, transform['rotation'])
+            for corner in itertools.product((4, 12), (0, 8), (4, 12)):
+                a, b, c = (transform['scale'][i] * (corner[i] - 8) for i in range(3))
+                b = a * math.sin(z) + b * math.cos(z)                       # 先に Z、次に X で回したときの奥行き
+                depth = 0.72 - (transform['translation'][2] + b * math.sin(x) + c * math.cos(x)) / 16
+                self.assertGreater(depth, 0.4, '%s %s' % (name, corner))
+            self.assertLess(8 * transform['scale'][0] / 16, 0.16, name)
 
     def test_腕の形の比はシェーダーの目印と同じ(self):
         found = re.findall(r'HNMT_(RIGHT|LEFT)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
