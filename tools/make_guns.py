@@ -209,6 +209,18 @@ def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
 
 
+def with_arms(name):
+    """一人称の銃。持ち主の見た目（profile）があるときだけ、本人のスキンの腕を足す。ないときは銃だけ。"""
+    import make_gun_models
+    gun = name.replace('_loaded', '')
+    arms = [{'type': 'minecraft:special', 'base': 'hnmt:item/gun/arm/%s_%s' % (gun, side), 'model': {'type': 'minecraft:player_head'}}
+            for side in make_gun_models.ARMS[gun]]
+    return {'type': 'minecraft:composite', 'models': [
+        {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name},
+        {'type': 'minecraft:condition', 'property': 'minecraft:has_component', 'component': 'minecraft:profile',
+         'on_true': {'type': 'minecraft:composite', 'models': arms}, 'on_false': {'type': 'minecraft:empty'}}]}
+
+
 def item_definition(name, holding):
     """items の定義。銃は、display_context で、平らなアイコンと3Dモデルを切り替える。装填済みの銃は、右クリックを押している間（狙っている間）、
     手に持った銃を隠すモデルへ、クライアント側で切り替える（minecraft:keybind_down）。"""
@@ -216,6 +228,7 @@ def item_definition(name, holding):
     held = {'type': 'minecraft:select', 'property': 'minecraft:display_context',
             'cases': [{'when': GUN_FLAT_CONTEXTS, 'model': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name + '_icon'}}],
             'fallback': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name}}
+    held['cases'].append({'when': ['firstperson_righthand', 'firstperson_lefthand'], 'model': with_arms(name)})
     if name.endswith('_loaded'):
         held = {'type': 'minecraft:condition', 'property': 'minecraft:keybind_down', 'keybind': 'key.use',
                 'on_true': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name.replace('_loaded', '_aim')}, 'on_false': held}

@@ -361,3 +361,10 @@ build/venv/bin/python tools/verify_pack.py
 対応版hnmt-coreではご飯の元アイテムが `cooked_cod` になります。モデル名 `hnmt:rice` と見た目は同じです。更新前のご飯はプラグインが識別情報を保ったまま変換します。
 
 統合版では `tools/bedrock_bases.json` から生成した新しい `hnmt.json` を先に配置し、Geyserを再起動してから対応版hnmt-coreを導入してください。元アイテムを食料に揃えることで、ご飯にも通常の食事操作が使えます。Java版のモデル・テクスチャ画像の変更はありません。
+
+## 銃の一人称の腕
+手に持った銃には、本人のスキンの腕が出ます（hnmt-gun 1.3.0 以降が、銃に持ち主の見た目を付けます）。本人の頭を細長く描き、`assets/minecraft/shaders/core/entity.vsh`・`entity.fsh` でスキンの腕の位置を読ませています。
+- この2つはバニラのシェーダーの写しに足したものです。Minecraft の版を上げるときは、新しい版のシェーダーに足し直してください。
+- 腕の形の比は、`tools/make_gun_models.py` の `ARM_SHAPES` と `entity.fsh` の値を合わせます（`tools/test_gun_arms.py` が比べます）。
+- シェーダー MOD を使う人には、正しく出ないことがあります。統合版には出ません。覗き込みの画面には出ません。
+- **ゲーム内の見え方は、まだ確認していません。**
