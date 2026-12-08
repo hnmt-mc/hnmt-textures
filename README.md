@@ -378,3 +378,4 @@ build/venv/bin/python tools/verify_pack.py
 - 腕の処理は `make_arm_overlays.py` の `FUNCTIONS` です。ASCII の文字だけで書きます。値は面の「縦÷横」（前と後ろ、左右、上下の順）で、`make_gun_models.py` の `ARM_SHAPES` と合わせます。
 - シェーダー MOD を使う人には、正しく出ないことがあります。統合版には出ません。覗き込みの画面には出ません。
 - **どの版でも、ゲーム内の見え方はまだ確認していません。**
+- **覗いている間の腕**（`hnmt:gun/scope_arms`）は、hnmt-gun が手の銃の代わりに本人へ送ります。画面の絵は手より手前に出るので、腕は銃床の外側に置きます。定義があるパックには目印 `gun-arms-v1` が載ります。

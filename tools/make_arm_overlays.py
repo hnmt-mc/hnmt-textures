@@ -104,6 +104,9 @@ def build(jar):
     for name, holding in make_guns.GUNS:
         if holding == 'gun':
             make_guns.write_json(root / 'hnmt/items/gun' / (name + '.json'), make_guns.item_definition(name, holding, extra))
+    make_guns.write_json(root / 'hnmt/items/gun/scope_arms.json', make_guns.scope_arms_definition(extra))
+    for side in ('right', 'left'):
+        make_guns.write_json(root / 'hnmt/models/item/gun/arm' / ('scope_%s.json' % side), make_gun_models.scope_arm_model(side))
     for gun, sides in make_gun_models.ARMS.items():
         for side in sides:
             make_guns.write_json(root / 'hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)), make_gun_models.arm_model(gun, side))

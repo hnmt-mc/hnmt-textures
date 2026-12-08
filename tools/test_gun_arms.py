@@ -1,13 +1,16 @@
 """一人称の腕の検査。腕は版ごとの overlay にだけ入れ、対象外の版には銃だけが届くことと、
 どの版のシェーダーも同じ腕の処理を持つことを確かめる。"""
+import io
 import itertools
 import json
 import math
 import re
 import unittest
+import zipfile
 
 from artwork import PACK
 import make_arm_overlays as overlays
+import make_manifest
 import make_gun_models as models
 import make_guns
 
@@ -69,7 +72,30 @@ class GunArmTest(unittest.TestCase):
             self.assertNotIn('texture(Sampler0, texCoord0);', fsh)
             self.assertIn('hnmtPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;', vsh)
 
+    def test_覗いている間の腕は一人称だけに出る(self):
+        empty = {'type': 'minecraft:empty'}
+        # 土台（対象外の版）は何も描かない
+        self.assertEqual({'model': empty, 'hand_animation_on_swap': False}, read(PACK / 'assets/hnmt/items/gun/scope_arms.json'))
+        for fmt in FORMATS:
+            definition = read(PACK / ('arm_%d' % fmt) / 'assets/hnmt/items/gun/scope_arms.json')
+            self.assertFalse(definition['hand_animation_on_swap'])
+            # 自分を後ろから見る視点（F5）や持ち物の欄では描かない
+            self.assertEqual(empty, definition['model']['fallback'])
+            case = definition['model']['cases'][0]
+            self.assertEqual(['firstperson_righthand', 'firstperson_lefthand'], case['when'])
+            self.assertEqual('minecraft:profile', case['model']['component'])
+            self.assertEqual(2, len(list(specials(definition))))
+
+    def test_目印は覗いている間の腕の定義があるときだけ(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as z:
+            z.writestr('assets/hnmt/items/gun/scope_arms.json', '{}')
+        self.assertIn('gun-arms-v1', make_manifest.capabilities(data.getvalue()))
+        self.assertNotIn('gun-arms-v1', make_manifest.capabilities(b'not a zip'))
+
     def arm_displays(self):
+        for side in ('right', 'left'):
+            yield 'scope ' + side, read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('scope_%s.json' % side))['display']
         for gun, sides in models.ARMS.items():
             for side in sides:
                 yield '%s %s' % (gun, side), read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)))['display']

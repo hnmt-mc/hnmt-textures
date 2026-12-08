@@ -222,6 +222,21 @@ def with_arms(name, head):
          'on_true': {'type': 'minecraft:composite', 'models': arms}, 'on_false': {'type': 'minecraft:empty'}}]}
 
 
+def scope_arms_definition(head=None):
+    """覗いている間に、サーバーが手の銃の代わりに本人へ見せる定義。銃は描かず、一人称で持ち主の見た目があるときだけ腕を描く。
+    head がないとき（腕のない版）は何も描かない。差し替えるたびに持ち直しの動きが出ないようにする。"""
+    empty = {'type': 'minecraft:empty'}
+    model = empty
+    if head is not None:
+        arms = [{'type': 'minecraft:special', 'base': 'hnmt:item/gun/arm/scope_' + side, 'model': {'type': 'minecraft:player_head'}, **head}
+                for side in ('right', 'left')]
+        owned = {'type': 'minecraft:condition', 'property': 'minecraft:has_component', 'component': 'minecraft:profile',
+                 'on_true': {'type': 'minecraft:composite', 'models': arms}, 'on_false': empty}
+        model = {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                 'cases': [{'when': ['firstperson_righthand', 'firstperson_lefthand'], 'model': owned}], 'fallback': empty}
+    return {'model': model, 'hand_animation_on_swap': False}
+
+
 def item_definition(name, holding, head=None):
     """items の定義。銃は、display_context で、平らなアイコンと3Dモデルを切り替える。装填済みの銃は、右クリックを押している間（狙っている間）、
     手に持った銃を隠すモデルへ、クライアント側で切り替える（minecraft:keybind_down）。"""
@@ -245,6 +260,7 @@ def build():
         write_json(PACK / 'assets/hnmt/items/gun' / (name + '.json'), item_definition(name, holding))
         flat = {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'hnmt:item/gun/' + name}}
         write_json(PACK / 'assets/hnmt/models/item/gun' / (name + ('_icon' if holding == 'gun' else '') + '.json'), flat)
+    write_json(PACK / 'assets/hnmt/items/gun/scope_arms.json', scope_arms_definition())
     import make_gun_models
     make_gun_models.build()
     print('Wrote %d gun icons' % len(GUNS))

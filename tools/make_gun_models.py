@@ -222,14 +222,30 @@ def arm_hand(gun, side):
 
 
 def arm_model(gun, side):
-    """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。
+    """手に持った銃の腕の土台のモデル。"""
+    return arm_toward(side, arm_hand(gun, side), ARM_DIRECTIONS[side], ARM_SIZE)
+
+
+# 覗いている間の腕。画面の絵（gun_scope.png）は手より手前に出るので、銃床の左右の外側に手先を置く。
+# 値はカメラから見た位置（ブロック）。手の描画の原点はカメラから SCOPE_ORIGIN の所にある。
+SCOPE_ORIGIN = (0.56, -0.52, -0.72)
+SCOPE_HANDS = {'right': ((0.63, -0.37, -0.8), (0.72, -0.62, 0.18)), 'left': ((-0.63, -0.37, -0.8), (-0.72, -0.62, 0.18))}
+SCOPE_ARM_SIZE = 0.6
+
+
+def scope_arm_model(side):
+    position, direction = SCOPE_HANDS[side]
+    return arm_toward(side, [16 * (position[i] - SCOPE_ORIGIN[i]) for i in range(3)], direction, SCOPE_ARM_SIZE)
+
+
+def arm_toward(side, hand, toward, size):
+    """頭の下の端（腕の手先）を hand に置き、上の端を toward の向きへ伸ばしたモデル。
     左手持ちのとき、クライアントは移動の x と回転の y・z を自分で反転するので、右手と同じ値を書く。"""
-    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
-    direction = [v / length for v in ARM_DIRECTIONS[side]]
+    length = math.sqrt(sum(v * v for v in toward))
+    direction = [v / length for v in toward]
     z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
     x = math.atan2(direction[2], direction[1])
-    scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
-    hand = arm_hand(gun, side)
+    scale = [round(v * size, 4) for v in ARM_SHAPES[side]]
     translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
     transform = {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z), 2)], 'translation': translation, 'scale': scale}
     return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform, 'firstperson_lefthand': transform}}

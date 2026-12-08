@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "hnmt:item/gun_model/atlas"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        163.81,
+        0,
+        48.12
+      ],
+      "translation": [
+        -24.4,
+        -2.22,
+        0.06
+      ],
+      "scale": [
+        0.318,
+        0.9,
+        0.282
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        163.81,
+        0,
+        48.12
+      ],
+      "translation": [
+        -24.4,
+        -2.22,
+        0.06
+      ],
+      "scale": [
+        0.318,
+        0.9,
+        0.282
+      ]
+    }
+  }
+}
