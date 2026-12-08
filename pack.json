@@ -1,0 +1,15 @@
+{
+  "version": "v0.12.4",
+  "capabilities": [
+    "blade-sounds-v1",
+    "blade-attack-sounds-v1",
+    "blade-screen-v1",
+    "gun-sounds-v1",
+    "gun-screen-v1",
+    "gun-scope-v1",
+    "rice-held-harvest-v1"
+  ],
+  "url": "https://raw.githubusercontent.com/hnmt-mc/hnmt-textures/23af4589be8de65572a5b8cfad6a7a69eddc8bdc/hnmt-textures.zip",
+  "sha1": "db8549e7e9de63a26630c3c7bc9fd799d518479d",
+  "id": "3608b4b7-f019-55a8-9aa6-be8f3a03f4da"
+}
