@@ -209,19 +209,6 @@ def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
 
 
-def with_arms(name, head):
-    """一人称の銃。持ち主の見た目（profile）があるときだけ、本人のスキンの腕を足す。ないときは銃だけ。
-    head は、頭の描画に足す指定（26.1 からは transformation が要る）。"""
-    import make_gun_models
-    gun = name.replace('_loaded', '')
-    arms = [{'type': 'minecraft:special', 'base': 'hnmt:item/gun/arm/%s_%s' % (gun, side), 'model': {'type': 'minecraft:player_head'}, **head}
-            for side in make_gun_models.ARMS[gun]]
-    return {'type': 'minecraft:composite', 'models': [
-        {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name},
-        {'type': 'minecraft:condition', 'property': 'minecraft:has_component', 'component': 'minecraft:profile',
-         'on_true': {'type': 'minecraft:composite', 'models': arms}, 'on_false': {'type': 'minecraft:empty'}}]}
-
-
 def scope_arms_definition(head=None):
     """覗いている間に、サーバーが手の銃の代わりに本人へ見せる定義。銃は描かず、一人称で持ち主の見た目があるときだけ腕を描く。
     head がないとき（腕のない版）は何も描かない。差し替えるたびに持ち直しの動きが出ないようにする。"""
@@ -237,15 +224,13 @@ def scope_arms_definition(head=None):
     return {'model': model, 'hand_animation_on_swap': False}
 
 
-def item_definition(name, holding, head=None):
+def item_definition(name, holding):
     """items の定義。銃は、display_context で、平らなアイコンと3Dモデルを切り替える。装填済みの銃は、右クリックを押している間（狙っている間）、
     手に持った銃を隠すモデルへ、クライアント側で切り替える（minecraft:keybind_down）。"""
     if holding != 'gun': return {'model': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name}}
     held = {'type': 'minecraft:select', 'property': 'minecraft:display_context',
             'cases': [{'when': GUN_FLAT_CONTEXTS, 'model': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name + '_icon'}}],
             'fallback': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name}}
-    if head is not None:   # 腕は版ごとの overlay にだけ入れる（make_arm_overlays.py）
-        held['cases'].append({'when': ['firstperson_righthand', 'firstperson_lefthand'], 'model': with_arms(name, head)})
     if name.endswith('_loaded'):
         held = {'type': 'minecraft:condition', 'property': 'minecraft:keybind_down', 'keybind': 'key.use',
                 'on_true': {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name.replace('_loaded', '_aim')}, 'on_false': held}

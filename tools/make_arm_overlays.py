@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""銃の一人称の腕の overlay を、版ごとの公式クライアントの jar から作る。
+"""銃を覗いている間の腕の overlay を、版ごとの公式クライアントの jar から作る。
 
 バニラのシェーダーは版ごとに書き方が違い、別の版の写しで上書きすると、パックの読み込みに失敗する。
 そのため、その版のシェーダーに腕の処理を足したものを arm_<パック形式>/ に置く。対象外の版には腕もシェーダーも届かない。
@@ -101,15 +101,9 @@ def build(jar):
     write(root / 'minecraft/shaders/core/entity.vsh', patch_vertex(vertex))
     write(root / 'minecraft/shaders/core/entity.fsh', patch_fragment(fragment))
     extra = {'transformation': head['transformation']} if 'transformation' in head else {}
-    for name, holding in make_guns.GUNS:
-        if holding == 'gun':
-            make_guns.write_json(root / 'hnmt/items/gun' / (name + '.json'), make_guns.item_definition(name, holding, extra))
     make_guns.write_json(root / 'hnmt/items/gun/scope_arms.json', make_guns.scope_arms_definition(extra))
     for side in ('right', 'left'):
         make_guns.write_json(root / 'hnmt/models/item/gun/arm' / ('scope_%s.json' % side), make_gun_models.scope_arm_model(side))
-    for gun, sides in make_gun_models.ARMS.items():
-        for side in sides:
-            make_guns.write_json(root / 'hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)), make_gun_models.arm_model(gun, side))
     print('Wrote arm_%d' % fmt)
 
 

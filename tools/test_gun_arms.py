@@ -48,19 +48,12 @@ class GunArmTest(unittest.TestCase):
             self.assertEqual(make_guns.item_definition(name, 'gun'), definition, name)
             self.assertEqual([], list(specials(definition)), name)
 
-    def test_腕は持ち主の見た目があるときだけ出る(self):
+    def test_手に持っている銃には腕を付けない(self):
+        # 腕は覗いている間だけ（2026-12-08 運営）。版ごとの overlay で銃の定義を上書きしない
         for fmt in FORMATS:
             root = PACK / ('arm_%d' % fmt) / 'assets/hnmt'
-            for name in GUNS:
-                definition = read(root / 'items/gun' / (name + '.json'))
-                self.assertIn('"component": "minecraft:profile"', json.dumps(definition))
-                arms = list(specials(definition))
-                self.assertEqual(2 if name.startswith('matchlock') else 1, len(arms), name)
-                for arm in arms:
-                    self.assertEqual('minecraft:player_head', arm['model']['type'])
-                    # 26.1 から、頭の位置はアイテムの定義で指定する
-                    self.assertEqual(fmt >= 84, 'transformation' in arm, '%d %s' % (fmt, name))
-                    self.assertTrue((root / 'models' / (arm['base'].split(':')[1] + '.json')).exists())
+            self.assertEqual(['scope_arms.json'], sorted(p.name for p in (root / 'items/gun').iterdir()))
+            self.assertEqual(['scope_left.json', 'scope_right.json'], sorted(p.name for p in (root / 'models/item/gun/arm').iterdir()))
 
     def test_どの版も同じ腕の処理を持つASCIIのシェーダー(self):
         for fmt in FORMATS:
@@ -84,7 +77,12 @@ class GunArmTest(unittest.TestCase):
             case = definition['model']['cases'][0]
             self.assertEqual(['firstperson_righthand', 'firstperson_lefthand'], case['when'])
             self.assertEqual('minecraft:profile', case['model']['component'])
-            self.assertEqual(2, len(list(specials(definition))))
+            arms = list(specials(definition))
+            self.assertEqual(2, len(arms))
+            for arm in arms:
+                self.assertEqual('minecraft:player_head', arm['model']['type'])
+                # 26.1 から、頭の位置はアイテムの定義で指定する
+                self.assertEqual(fmt >= 84, 'transformation' in arm, str(fmt))
 
     def test_目印は覗いている間の腕の定義があるときだけ(self):
         data = io.BytesIO()
@@ -96,9 +94,6 @@ class GunArmTest(unittest.TestCase):
     def arm_displays(self):
         for side in ('right', 'left'):
             yield 'scope ' + side, read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('scope_%s.json' % side))['display']
-        for gun, sides in models.ARMS.items():
-            for side in sides:
-                yield '%s %s' % (gun, side), read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)))['display']
 
     def test_左利きは右利きの鏡写しになる(self):
         # クライアントは左手持ちのとき、移動の x と回転の y・z の符号を自分で反転する。定義は右手と同じ値にする
