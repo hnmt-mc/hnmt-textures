@@ -207,7 +207,7 @@ GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 
 # ---- 一人称の腕 ----
 # 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
-ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
+ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47), 'slim': (0.40, 1.5, 0.50)}   # slim は細い腕のスキンの左腕
 ARM_SIZE = 0.78
 # 手の位置から肩へ向かう向き（右手で持つとき）。画面の下端へ伸ばす。手前（+z）を大きくすると、カメラに迫って巨大な塊になる
 ARM_DIRECTIONS = {'left': (-0.45, -0.89, 0.1)}
@@ -237,12 +237,13 @@ def arm_hand(gun, side):
 def arm_model(gun, side):
     """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。
     左手持ちのとき、クライアントは移動の x と回転の y・z を自分で反転するので、右手と同じ値を書く。"""
-    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
-    direction = [v / length for v in ARM_DIRECTIONS[side]]
+    place = 'left' if side == 'slim' else side   # 細い腕は、左腕と同じ位置と向き
+    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[place]))
+    direction = [v / length for v in ARM_DIRECTIONS[place]]
     z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
     x = math.atan2(direction[2], direction[1])
     scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
-    hand = arm_hand(gun, side)
+    hand = arm_hand(gun, place)
     translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
     transform = {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z), 2)], 'translation': translation, 'scale': scale}
     return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform, 'firstperson_lefthand': transform}}

@@ -32,6 +32,7 @@ in vec3 hnmtPosition;
 // hnmt: first-person gun arms. See README.md.
 const vec3 HNMT_RIGHT_ARM = vec3(3.1915, 2.8302, 1.1277);
 const vec3 HNMT_LEFT_ARM = vec3(2.8302, 3.1915, 0.8868);
+const vec3 HNMT_SLIM_ARM = vec3(3.75, 3.0, 1.25);
 
 bool hnmtNear(float value, float expected) {
     return abs(value / expected - 1.0) < 0.015;
@@ -51,9 +52,10 @@ vec2 hnmtArmCoord(vec2 coord, vec3 dx, vec3 dy, vec2 uvdx, vec2 uvdy) {
     float ratio = down / along;
     int part = face.y == 0 ? 2 : (face.x == 1 || face.x == 3 ? 0 : 1);
     bool right = hnmtNear(ratio, HNMT_RIGHT_ARM[part]);
-    if (!right && !hnmtNear(ratio, HNMT_LEFT_ARM[part])) return coord;
+    bool slim = hnmtNear(ratio, HNMT_SLIM_ARM[part]);
+    if (!right && !slim && !hnmtNear(ratio, HNMT_LEFT_ARM[part])) return coord;
 
-    float width = texelFetch(Sampler0, ivec2(54, 20), 0).a < 0.5 ? 3.0 : 4.0;
+    float width = slim ? 3.0 : 4.0;
     vec2 origin = right ? vec2(40.0, sleeve ? 32.0 : 16.0) : vec2(sleeve ? 48.0 : 32.0, 48.0);
     vec4 area;
     if (face.y == 0) area = vec4(face.x == 1 ? 4.0 : 4.0 + width, 0.0, width, 4.0);

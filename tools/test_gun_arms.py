@@ -53,7 +53,10 @@ class GunArmTest(unittest.TestCase):
                 self.assertIn('"component": "minecraft:profile"', json.dumps(definition))
                 arms = list(specials(definition))
                 # 左腕1本で銃の前の方を下から支える（2026-12-08 運営）
-                self.assertEqual(['hnmt:item/gun/arm/%s_left' % name.replace('_loaded', '')], [a['base'] for a in arms], name)
+                # 腕の細さは、hnmt-gun が銃に付けるフラグで選ぶ（スキンの絵からは推し量れない）
+                gun = name.replace('_loaded', '')
+                self.assertEqual(['hnmt:item/gun/arm/%s_%s' % (gun, shape) for shape in ('slim', 'left')], [a['base'] for a in arms], name)
+                self.assertIn('"property": "minecraft:custom_model_data", "index": 0, "on_true"', json.dumps(definition))
                 for arm in arms:
                     self.assertEqual('minecraft:player_head', arm['model']['type'])
                     # 26.1 から、頭の位置はアイテムの定義で指定する
@@ -72,7 +75,7 @@ class GunArmTest(unittest.TestCase):
 
     def arm_displays(self):
         for gun, sides in models.ARMS.items():
-            for side in sides:
+            for side in sides + ('slim',):
                 yield '%s %s' % (gun, side), read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)))['display']
 
     def test_左利きは右利きの鏡写しになる(self):
@@ -99,8 +102,13 @@ class GunArmTest(unittest.TestCase):
             self.assertEqual(display['firstperson_righthand'], display['firstperson_lefthand'], name)
 
     def test_腕の形の比はシェーダーの目印と同じ(self):
-        found = re.findall(r'HNMT_(RIGHT|LEFT)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
+        found = re.findall(r'HNMT_(RIGHT|LEFT|SLIM)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
         signatures = {side.lower(): tuple(map(float, values)) for side, *values in found}
+        self.assertEqual(set(models.ARM_SHAPES), set(signatures))
+        # 同じ面の値が近いと、別の形と取り違える
+        for values in zip(*signatures.values()):
+            for a, b in itertools.combinations(values, 2):
+                self.assertGreater(abs(a / b - 1), 0.04)
         for side, (sx, sy, sz) in models.ARM_SHAPES.items():
             for expected, actual in zip(signatures[side], (sy / sx, sy / sz, sz / sx)):
                 self.assertAlmostEqual(expected, actual, delta=expected * 0.002)

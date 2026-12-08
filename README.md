@@ -379,3 +379,4 @@ build/venv/bin/python tools/verify_pack.py
 - シェーダー MOD を使う人には、正しく出ないことがあります。統合版には出ません。
 - **どの版でも、ゲーム内の見え方はまだ確認していません。**
 - 一人称の銃は、腕が画面に入るように、前より上げて大きくしています（`FIRST_PERSON_ZOOM`・`FIRST_PERSON_SHIFT`）。これは腕のない版にも反映されます。
+- 細い腕のスキンは、hnmt-gun（1.3.1 以降）が銃に付ける `custom_model_data` のフラグで、細い形（`<銃>_slim`、シェーダーの `HNMT_SLIM_ARM`）を選びます。フラグがなければ太い腕として読みます。
