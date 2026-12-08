@@ -127,7 +127,8 @@ class GunAssetTests(unittest.TestCase):
             for element in model['elements']:
                 for point in element['from'] + element['to']: self.assertTrue(-16 <= point <= 32, '箱は、モデルの範囲（-16〜32）に収める')
             right, left = model['display']['firstperson_righthand'], model['display']['firstperson_lefthand']
-            self.assertEqual(left['rotation'], [right['rotation'][0], -right['rotation'][1], -right['rotation'][2]], '左手は、右手の左右反転')
+            # クライアントは左手のとき回転の y・z を自分で反転するので、定義が右手と同じなら左右反転になる
+            self.assertEqual(left['rotation'], right['rotation'], '左手は、右手の左右反転')
 
     def test_the_loaded_models_have_a_glowing_match_and_the_empty_ones_do_not(self):
         for gun in ('matchlock', 'tanzutsu'):

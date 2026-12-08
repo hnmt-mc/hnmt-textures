@@ -176,13 +176,26 @@ def third_person(grip, scale):
     return {'rotation': [0, 0, 0], 'translation': [round(hand[i] - scale * (grip[i] - 8), 2) for i in range(3)], 'scale': [scale] * 3}
 
 
+# 一人称では、銃を剣の握りの位置より上げて大きく見せる（腕で下から支える形が画面に入るように）
+FIRST_PERSON_ZOOM = 1.23
+FIRST_PERSON_SHIFT = (-0.8, 2.4, 0.5)
+
+
+def held_first_person(grip, scale):
+    held = first_person(grip, round(scale * FIRST_PERSON_ZOOM, 2), 12, 1)
+    held['translation'] = [round(held['translation'][i] + FIRST_PERSON_SHIFT[i], 2) for i in range(3)]
+    return held
+
+
 def display(grip, scale, hidden=False):
     if hidden:
         tiny = {'rotation': [0, 0, 0], 'translation': [0, -8, -8], 'scale': [0.001] * 3}
         return {'firstperson_righthand': tiny, 'firstperson_lefthand': tiny, 'thirdperson_righthand': third_person(grip, scale), 'thirdperson_lefthand': third_person(grip, scale)}
+    held = held_first_person(grip, scale)
     return {
-        'firstperson_righthand': first_person(grip, scale, 12, 1),
-        'firstperson_lefthand': first_person(grip, scale, 12, -1),
+        # 左手のとき、クライアントは移動の x と回転の y を自分で反転するので、右手と同じ値を書くと鏡写しになる
+        'firstperson_righthand': held,
+        'firstperson_lefthand': held,
         'thirdperson_righthand': third_person(grip, scale),
         'thirdperson_lefthand': third_person(grip, scale),
         'gui': {'rotation': [0, -90, 45], 'translation': [0, 0, 0], 'scale': [round(scale * 0.8, 2)] * 3},
@@ -195,28 +208,41 @@ GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 # ---- 一人称の腕 ----
 # 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
 ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
+ARM_SIZE = 0.78
+# 手の位置から肩へ向かう向き（右手で持つとき）。画面の下端へ伸ばす。手前（+z）を大きくすると、カメラに迫って巨大な塊になる
+ARM_DIRECTIONS = {'left': (-0.45, -0.89, 0.1)}
+# 手の先が来る、銃のモデル上の点（前の方の下側）
+HAND_POINTS = {('matchlock', 'left'): (8, 7.8, 5), ('tanzutsu', 'left'): (8, 7.0, 7)}
+# 左腕1本で支える
+ARMS = {'matchlock': ('left',), 'tanzutsu': ('left',)}
 
 
-# 覗いている間の腕。画面の絵（gun_scope.png）は手より手前に出るので、銃床の左右の外側に手先を置く。
-# 値はカメラから見た位置（ブロック）。手の描画の原点はカメラから SCOPE_ORIGIN の所にある。
-SCOPE_ORIGIN = (0.56, -0.52, -0.72)
-SCOPE_HANDS = {'right': ((0.63, -0.37, -0.8), (0.72, -0.62, 0.18)), 'left': ((-0.63, -0.37, -0.8), (-0.72, -0.62, 0.18))}
-SCOPE_ARM_SIZE = 0.6
+def minecraft_rotation(degrees):
+    """クライアントの display の回転（X・Y・Z の順に掛ける）の行列。"""
+    x, y, z = map(math.radians, degrees)
+    mx = [[1, 0, 0], [0, math.cos(x), -math.sin(x)], [0, math.sin(x), math.cos(x)]]
+    my = [[math.cos(y), 0, math.sin(y)], [0, 1, 0], [-math.sin(y), 0, math.cos(y)]]
+    mz = [[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1]]
+    mm = lambda a, b: [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return mm(mx, mm(my, mz))
 
 
-def scope_arm_model(side):
-    position, direction = SCOPE_HANDS[side]
-    return arm_toward(side, [16 * (position[i] - SCOPE_ORIGIN[i]) for i in range(3)], direction, SCOPE_ARM_SIZE)
+def arm_hand(gun, side):
+    """手の先が来る位置（display の座標）。"""
+    held = held_first_person(*GRIPS[gun])
+    offset = apply(rot(0, 12, 0), [HAND_POINTS[gun, side][i] - 8 for i in range(3)])
+    return [held['translation'][i] + held['scale'][i] * offset[i] for i in range(3)]
 
 
-def arm_toward(side, hand, toward, size):
-    """頭の下の端（腕の手先）を hand に置き、上の端を toward の向きへ伸ばしたモデル。
+def arm_model(gun, side):
+    """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。
     左手持ちのとき、クライアントは移動の x と回転の y・z を自分で反転するので、右手と同じ値を書く。"""
-    length = math.sqrt(sum(v * v for v in toward))
-    direction = [v / length for v in toward]
+    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
+    direction = [v / length for v in ARM_DIRECTIONS[side]]
     z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
     x = math.atan2(direction[2], direction[1])
-    scale = [round(v * size, 4) for v in ARM_SHAPES[side]]
+    scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
+    hand = arm_hand(gun, side)
     translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
     transform = {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z), 2)], 'translation': translation, 'scale': scale}
     return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform, 'firstperson_lefthand': transform}}

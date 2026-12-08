@@ -79,7 +79,6 @@ def capabilities(data):
         ('gun-sounds-v1', lambda archive: blade_sounds(archive, GUN_SOUNDS)),
         ('gun-screen-v1', gun_screens),
         ('gun-scope-v1', gun_scope_view),
-        ('gun-arms-v1', lambda archive: archive.getinfo('assets/hnmt/items/gun/scope_arms.json').file_size > 0),
     ]
     found = []
     try:
