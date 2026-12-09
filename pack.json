@@ -7,9 +7,10 @@
     "gun-sounds-v1",
     "gun-screen-v1",
     "gun-scope-v1",
+    "gun-scope-v2",
     "rice-held-harvest-v1"
   ],
-  "url": "https://raw.githubusercontent.com/hnmt-mc/hnmt-textures/87cb74b4c3158589a816a4293ba0e8c426c4f09f/hnmt-textures.zip",
-  "sha1": "701397c6a41391ee3e084b478c5bfb6b95341f9c",
-  "id": "b8e2307d-be40-5f88-8d04-44871f3ebbf1"
+  "url": "https://raw.githubusercontent.com/hnmt-mc/hnmt-textures/1fe729dea36cb410c60c3fcc10ca72eb02d12cac/hnmt-textures.zip",
+  "sha1": "b49048b61a3e18ce0adb9556e5127bf7d839838d",
+  "id": "3910ffad-bb0f-51c1-b25b-d5460bf382e0"
 }
