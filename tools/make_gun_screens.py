@@ -197,6 +197,124 @@ def scope_view():
     return image
 
 
+def scope_view_tanzutsu():
+    """短筒の狙い方: 短い銃身の上の、大きな照星と、小さな照門をそろえて狙う。火縄銃より銃身が短く太く、先が手前に来る。
+    下に、握りの上面（木目）と、手前の小さな照門。中央に、八角の短い銃身（面ごとの光・真鍮の帯2本・広がった口金）、先に大きめの照星。
+    右の手前に、小ぶりな真鍮の側板・火皿・蛇杖と、火縄の先の燃える火。縁の外は透明。"""
+    rng = random.Random(7)
+    image = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
+    cx, apex_y = SCOPE_W / 2, 372
+    apex_w, near_w = 26, 250
+    def half_at(y): return (apex_w + (near_w - apex_w) * ((y - apex_y) / (SCOPE_H - apex_y)) ** 1.2) / 2
+    def depth_at(y): return max(0.0, min(1.0, (y - apex_y) / (SCOPE_H - apex_y)))
+    def mixc(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+    # 1. 握りの上面（手前の左右）: 木目が奥の一点へ集まる。火縄銃の銃床より、ずっと狭い
+    grip = [(cx - 130, 486), (cx + 130, 486), (cx + 300, SCOPE_H), (cx - 300, SCOPE_H)]
+    def wood(x, y):
+        u = (x - cx) / max(1.0, 130 + (y - 486) * (170 / (SCOPE_H - 486)))
+        grain = math.sin((u * 60) + math.sin(y * 0.06) * 1.2) * 0.5 + rng.random() * 0.25
+        base = mixc((86, 50, 26), (158, 102, 56), max(0.0, min(1.0, 0.45 + 0.35 * grain - 0.25 * abs(u))))
+        return mixc(base, (30, 20, 12), min(1.0, abs(u) ** 3 * 0.6))
+    _fill(image, grip, wood)
+
+    # 2. 銃身の上面: 八角の短い銃身。奥の霞は弱い（近いので、はっきり見える）
+    barrel = []
+    for y in range(apex_y, SCOPE_H, 6): barrel.append((cx - half_at(y), y))
+    for y in range(SCOPE_H - 1, apex_y - 1, -6): barrel.append((cx + half_at(y), y))
+    def steel(x, y):
+        half = max(1.0, half_at(y)); u = (x - cx) / half; d = depth_at(y)
+        facet = abs(u)
+        if facet < 0.30: c = (170, 180, 198)
+        elif facet < 0.52: c = (124, 136, 158)
+        elif facet < 0.80: c = (86, 96, 116)
+        else: c = (46, 54, 70)
+        streak = 1.0 + 0.2 * math.exp(-((u + 0.14) ** 2) / 0.01) * (1 - d * 0.5)
+        c = tuple(min(255, int(v * streak)) for v in c)
+        c = mixc(c, (150, 170, 200), (1 - d) * 0.2)
+        if rng.random() > 0.992: c = mixc(c, (150, 96, 60), 0.6)                         # 錆の点
+        return c
+    _fill(image, barrel, steel)
+    draw = ImageDraw.Draw(image)
+    for u in (-0.80, -0.52, -0.30, 0.30, 0.52, 0.80):
+        draw.line([(cx + half_at(y) * u, y) for y in range(apex_y, SCOPE_H, 4)], fill=(22, 26, 36, 190 if abs(u) > 0.7 else 120), width=2 if abs(u) > 0.7 else 1)
+    for y0, thick in ((412, 5), (470, 9)):                                                # 真鍮の帯（2本）
+        half = half_at(y0) + 2
+        for k in range(thick):
+            t = k / max(1, thick - 1)
+            draw.line((cx - half, y0 + k, cx + half, y0 + k), fill=mixc((240, 210, 122), (138, 106, 30), t) + (255,), width=1)
+        draw.line((cx - half, y0 + thick, cx + half, y0 + thick), fill=(30, 24, 10, 150), width=1)
+    # 広がった口金（ラッパ状に開いた、短筒の口）
+    mouth = [(cx - half_at(apex_y) - 12, apex_y - 4), (cx + half_at(apex_y) + 12, apex_y - 4), (cx + half_at(apex_y + 14) + 4, apex_y + 14), (cx - half_at(apex_y + 14) - 4, apex_y + 14)]
+    _fill(image, mouth, lambda x, y: mixc((236, 200, 100), (150, 112, 34), (y - apex_y) / 18))
+    draw.line([mouth[0], mouth[1]], fill=(250, 226, 150, 255), width=2)
+
+    # 3. 右手前: 小ぶりな火縄の仕掛け
+    plate = [(cx + 96, 462), (cx + 236, 484), (cx + 262, SCOPE_H), (cx + 88, SCOPE_H)]
+    def brass(x, y):
+        t = max(0.0, min(1.0, (x - (cx + 88)) / 174)); sh = 0.55 + 0.45 * (1 - t) * (1 - (y - 462) / 114 * 0.4)
+        return tuple(int(c * sh) for c in mixc((236, 200, 100), (140, 104, 30), t))
+    _fill(image, plate, brass)
+    draw.line([(cx + 96, 462), (cx + 236, 484)], fill=(250, 226, 150, 255), width=2)
+    draw.ellipse((cx + 140 - 6, 536 - 6, cx + 140 + 6, 536 + 6), fill=(90, 66, 20, 255))
+    draw.ellipse((cx + 140 - 2, 536 - 2, cx + 140 + 2, 536 + 2), fill=(220, 190, 110, 255))
+    pan = [(cx + 78, 440), (cx + 118, 437), (cx + 123, 458), (cx + 82, 463)]
+    _fill(image, pan, lambda x, y: mixc((226, 190, 90), (130, 96, 26), (y - 437) / 26))
+    draw.line([pan[0], pan[1]], fill=(255, 232, 160, 255), width=2)
+    arm = [(cx + 132, 536), (cx + 156, 452), (cx + 178, 420), (cx + 196, 402), (cx + 208, 396)]
+    draw.line(arm, fill=(18, 20, 28, 255), width=9)
+    draw.line([(x - 2, y - 1) for x, y in arm], fill=(70, 78, 96, 255), width=2)
+    cord = [(cx + 208, 396), (cx + 222, 378), (cx + 226, 368)]
+    draw.line(cord, fill=(120, 114, 98, 255), width=4)
+    glow = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
+    gp = glow.load()
+    gx, gy = cx + 226, 364
+    for y in range(int(gy - 32), int(gy + 32)):
+        for x in range(int(gx - 32), int(gx + 32)):
+            d = math.hypot(x - gx, y - gy)
+            if d < 32:
+                gp[x, y] = (255, int(140 - 60 * d / 32), 30, int(210 * (1 - d / 32) ** 2))
+    image.alpha_composite(glow)
+    draw.ellipse((gx - 4, gy - 4, gx + 4, gy + 4), fill=(255, 238, 160, 255))
+
+    # 4. 小さな照門（手前の板。真ん中が U 字に切れる）。火縄銃より低く、狭い
+    top, notch_w, notch_bottom = 512, 46, 556
+    gate = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
+    g = ImageDraw.Draw(gate)
+    def blade(x, y):
+        edge = min(abs(x - (cx - 170)), abs(x - (cx + 170)))
+        base = mixc((20, 24, 32), (44, 50, 64), (y - top) / 64 * 0.5)
+        return mixc(base, (84, 94, 114), max(0.0, 1 - edge / 26) * 0.4)
+    _fill(gate, [(cx - 170, top), (cx + 170, top), (cx + 178, SCOPE_H), (cx - 178, SCOPE_H)], blade)
+    g.rectangle((cx - 170, top, cx + 170, top + 4), fill=(128, 140, 164, 255))
+    g.rectangle((cx - 170, top + 4, cx + 170, top + 7), fill=(10, 12, 18, 255))
+    notch = Image.new('L', (SCOPE_W, SCOPE_H), 0)
+    n = ImageDraw.Draw(notch)
+    n.rectangle((cx - notch_w / 2, top - 2, cx + notch_w / 2, notch_bottom - notch_w / 2), fill=255)
+    n.ellipse((cx - notch_w / 2, notch_bottom - notch_w, cx + notch_w / 2, notch_bottom), fill=255)
+    a = gate.split()[3]
+    a.paste(0, mask=notch)
+    gate.putalpha(a)
+    ring = ImageDraw.Draw(gate)
+    ring.line((cx - notch_w / 2, top, cx - notch_w / 2, notch_bottom - notch_w / 2), fill=(150, 162, 186, 255), width=2)
+    ring.line((cx + notch_w / 2, top, cx + notch_w / 2, notch_bottom - notch_w / 2), fill=(64, 72, 90, 255), width=2)
+    image.alpha_composite(gate)
+
+    # 5. 照星（大きめの真鍮の台・鉄の柱・玉）。銃口の中央に来る
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((cx - 15, apex_y - 16, cx + 15, apex_y - 3), fill=(201, 160, 60, 255))
+    draw.line((cx - 15, apex_y - 16, cx + 15, apex_y - 16), fill=(250, 226, 150, 255), width=2)
+    draw.polygon([(cx - 5, apex_y - 16), (cx + 5, apex_y - 16), (cx + 3, apex_y - 50), (cx - 3, apex_y - 50)], fill=(26, 30, 40, 255))
+    draw.line((cx - 4, apex_y - 16, cx - 2, apex_y - 50), fill=(96, 108, 130, 255), width=1)
+    draw.ellipse((cx - 9, apex_y - 63, cx + 9, apex_y - 45), fill=(236, 200, 96, 255), outline=(60, 44, 12, 255))
+    draw.ellipse((cx - 5, apex_y - 59, cx - 1, apex_y - 55), fill=(255, 244, 190, 255))
+    return image
+
+
+# 銃の種類ごとの狙い方の画面。hnmt-gun は、覗いている銃の種類で gun_scope_<ID>.png を選ぶ。
+SCOPE_VIEWS = {'matchlock': scope_view, 'tanzutsu': scope_view_tanzutsu}
+
+
 def ember():
     """火縄の種火の光。画面の下の中央から、橙の光が上へ薄れる。"""
     def f(dx, dy):
@@ -228,7 +346,8 @@ def build():
     for name, make in IMAGES.items(): make().save(target / (name + '.png'))
     misc = PACK / 'assets/hnmt/textures/misc'
     misc.mkdir(parents=True, exist_ok=True)
-    scope_view().save(misc / 'gun_scope.png')
+    scope_view().save(misc / 'gun_scope.png')   # 銃ごとの絵（v2）に対応していないパックの読み込み先。火縄銃の絵と同じ
+    for gun, make in SCOPE_VIEWS.items(): make().save(misc / ('gun_scope_%s.png' % gun))
     path = PACK / 'assets/hnmt/font/gun.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(font(), ensure_ascii=False, indent=2) + '\n')
@@ -242,7 +361,10 @@ def preview():
     for i, name in enumerate(IMAGES):
         sheet.alpha_composite(IMAGES[name](), (8 + (i % 2) * (W + 8), 8 + (i // 2) * (H + 8)))
     sheet.save(out / 'screens.png')
-    scope_view().resize((SCOPE_W // 2, SCOPE_H // 2)).save(out / 'scope_view.png')
+    for gun, make in SCOPE_VIEWS.items():
+        background = Image.new('RGBA', (SCOPE_W, SCOPE_H), (96, 130, 170, 255))
+        background.alpha_composite(make())
+        background.resize((SCOPE_W // 2, SCOPE_H // 2)).save(out / ('scope_view_%s.png' % gun))
     print('Preview: ' + str(out / 'screens.png'))
 
 

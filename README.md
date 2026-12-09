@@ -361,3 +361,5 @@ build/venv/bin/python tools/verify_pack.py
 対応版hnmt-coreではご飯の元アイテムが `cooked_cod` になります。モデル名 `hnmt:rice` と見た目は同じです。更新前のご飯はプラグインが識別情報を保ったまま変換します。
 
 統合版では `tools/bedrock_bases.json` から生成した新しい `hnmt.json` を先に配置し、Geyserを再起動してから対応版hnmt-coreを導入してください。元アイテムを食料に揃えることで、ご飯にも通常の食事操作が使えます。Java版のモデル・テクスチャ画像の変更はありません。
+
+- スコープの画面は銃ごとに `textures/misc/gun_scope_<ID>.png`（`matchlock`・`tanzutsu`）を置きます。全部そろっているパックにだけ目印 `gun-scope-v2` が載ります。`gun_scope.png`（v2 に対応していない hnmt-gun が使う共通の絵）は火縄銃の絵と同じです。絵は `python3 tools/make_gun_screens.py` で作り直せます。手描きの PNG（1024×576、縁は透明）に差し替えてもかまいません。

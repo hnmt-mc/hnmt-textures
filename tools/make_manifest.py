@@ -65,6 +65,15 @@ def screens(archive, name, expected):
     return all(seen.get('font/' + key + '.png') == char for key, char in expected.items())
 
 
+# 銃の種類ごとのスコープの絵（textures/misc/gun_scope_<ID>.png）を持つ銃。hnmt-gun の銃の ID と同じ。
+GUN_SCOPE_IDS = ('matchlock', 'tanzutsu')
+
+
+def gun_scope_per_gun(archive):
+    """銃の種類ごとのスコープの絵が、全部入っているか（1つでも欠けると、その銃で画面が壊れるので、載せない）。"""
+    return all(archive.getinfo('assets/hnmt/textures/misc/gun_scope_%s.png' % gun).file_size > 0 for gun in GUN_SCOPE_IDS)
+
+
 def gun_scope_view(archive):
     """スコープを覗いた画面の絵（textures/misc/gun_scope.png）が入っているか。"""
     return archive.getinfo('assets/hnmt/textures/misc/gun_scope.png').file_size > 0
@@ -79,6 +88,7 @@ def capabilities(data):
         ('gun-sounds-v1', lambda archive: blade_sounds(archive, GUN_SOUNDS)),
         ('gun-screen-v1', gun_screens),
         ('gun-scope-v1', gun_scope_view),
+        ('gun-scope-v2', gun_scope_per_gun),
     ]
     found = []
     try:
