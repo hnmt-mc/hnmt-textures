@@ -198,116 +198,101 @@ def scope_view():
 
 
 def scope_view_tanzutsu():
-    """短筒の狙い方: 短い銃身の上の、大きな照星と、小さな照門をそろえて狙う。火縄銃より銃身が短く太く、先が手前に来る。
-    下に、握りの上面（木目）と、手前の小さな照門。中央に、八角の短い銃身（面ごとの光・真鍮の帯2本・広がった口金）、先に大きめの照星。
-    右の手前に、小ぶりな真鍮の側板・火皿・蛇杖と、火縄の先の燃える火。縁の外は透明。"""
+    """短筒の狙い方: 片手で構える短い銃を、銃身の上から狙う。火縄銃（銀色の八角の銃身・長い銃床・広い照門の板）とは別の姿にする。
+    黒鉄の丸い短い銃身に、金の象嵌の帯。口は金のラッパ状に開き、先に金の輪の照星。手前の銃身の上に、小さな V 字の照門。
+    握りは黒漆に赤い縁と金の紋で、赤い房が下がる。右に小ぶりな火皿と蛇杖、燃える火縄。画面の下の角に、金の縁の黒漆の枠。縁の外は透明。"""
     rng = random.Random(7)
     image = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
     cx, apex_y = SCOPE_W / 2, 372
-    apex_w, near_w = 26, 250
-    def half_at(y): return (apex_w + (near_w - apex_w) * ((y - apex_y) / (SCOPE_H - apex_y)) ** 1.2) / 2
-    def depth_at(y): return max(0.0, min(1.0, (y - apex_y) / (SCOPE_H - apex_y)))
-    def mixc(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-
-    # 1. 握りの上面（手前の左右）: 木目が奥の一点へ集まる。火縄銃の銃床より、ずっと狭い
-    grip = [(cx - 130, 486), (cx + 130, 486), (cx + 300, SCOPE_H), (cx - 300, SCOPE_H)]
-    def wood(x, y):
-        u = (x - cx) / max(1.0, 130 + (y - 486) * (170 / (SCOPE_H - 486)))
-        grain = math.sin((u * 60) + math.sin(y * 0.06) * 1.2) * 0.5 + rng.random() * 0.25
-        base = mixc((86, 50, 26), (158, 102, 56), max(0.0, min(1.0, 0.45 + 0.35 * grain - 0.25 * abs(u))))
-        return mixc(base, (30, 20, 12), min(1.0, abs(u) ** 3 * 0.6))
-    _fill(image, grip, wood)
-
-    # 2. 銃身の上面: 八角の短い銃身。奥の霞は弱い（近いので、はっきり見える）
-    barrel = []
-    for y in range(apex_y, SCOPE_H, 6): barrel.append((cx - half_at(y), y))
-    for y in range(SCOPE_H - 1, apex_y - 1, -6): barrel.append((cx + half_at(y), y))
-    def steel(x, y):
-        half = max(1.0, half_at(y)); u = (x - cx) / half; d = depth_at(y)
-        facet = abs(u)
-        if facet < 0.30: c = (170, 180, 198)
-        elif facet < 0.52: c = (124, 136, 158)
-        elif facet < 0.80: c = (86, 96, 116)
-        else: c = (46, 54, 70)
-        streak = 1.0 + 0.2 * math.exp(-((u + 0.14) ** 2) / 0.01) * (1 - d * 0.5)
-        c = tuple(min(255, int(v * streak)) for v in c)
-        c = mixc(c, (150, 170, 200), (1 - d) * 0.2)
-        if rng.random() > 0.992: c = mixc(c, (150, 96, 60), 0.6)                         # 錆の点
-        return c
-    _fill(image, barrel, steel)
+    def half_at(y): return (46 + (150 - 46) * ((y - apex_y) / (SCOPE_H - apex_y)) ** 1.1) / 2 * 2
+    def mixc(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * max(0.0, min(1.0, t))) for i in range(3))
+    gold, gold_dark, gold_light = (214, 172, 66), (138, 104, 30), (250, 226, 150)
     draw = ImageDraw.Draw(image)
-    for u in (-0.80, -0.52, -0.30, 0.30, 0.52, 0.80):
-        draw.line([(cx + half_at(y) * u, y) for y in range(apex_y, SCOPE_H, 4)], fill=(22, 26, 36, 190 if abs(u) > 0.7 else 120), width=2 if abs(u) > 0.7 else 1)
-    for y0, thick in ((412, 5), (470, 9)):                                                # 真鍮の帯（2本）
-        half = half_at(y0) + 2
-        for k in range(thick):
-            t = k / max(1, thick - 1)
-            draw.line((cx - half, y0 + k, cx + half, y0 + k), fill=mixc((240, 210, 122), (138, 106, 30), t) + (255,), width=1)
-        draw.line((cx - half, y0 + thick, cx + half, y0 + thick), fill=(30, 24, 10, 150), width=1)
-    # 広がった口金（ラッパ状に開いた、短筒の口）
-    mouth = [(cx - half_at(apex_y) - 12, apex_y - 4), (cx + half_at(apex_y) + 12, apex_y - 4), (cx + half_at(apex_y + 14) + 4, apex_y + 14), (cx - half_at(apex_y + 14) - 4, apex_y + 14)]
-    _fill(image, mouth, lambda x, y: mixc((236, 200, 100), (150, 112, 34), (y - apex_y) / 18))
-    draw.line([mouth[0], mouth[1]], fill=(250, 226, 150, 255), width=2)
 
-    # 3. 右手前: 小ぶりな火縄の仕掛け
-    plate = [(cx + 96, 462), (cx + 236, 484), (cx + 262, SCOPE_H), (cx + 88, SCOPE_H)]
-    def brass(x, y):
-        t = max(0.0, min(1.0, (x - (cx + 88)) / 174)); sh = 0.55 + 0.45 * (1 - t) * (1 - (y - 462) / 114 * 0.4)
-        return tuple(int(c * sh) for c in mixc((236, 200, 100), (140, 104, 30), t))
-    _fill(image, plate, brass)
-    draw.line([(cx + 96, 462), (cx + 236, 484)], fill=(250, 226, 150, 255), width=2)
-    draw.ellipse((cx + 140 - 6, 536 - 6, cx + 140 + 6, 536 + 6), fill=(90, 66, 20, 255))
-    draw.ellipse((cx + 140 - 2, 536 - 2, cx + 140 + 2, 536 + 2), fill=(220, 190, 110, 255))
-    pan = [(cx + 78, 440), (cx + 118, 437), (cx + 123, 458), (cx + 82, 463)]
-    _fill(image, pan, lambda x, y: mixc((226, 190, 90), (130, 96, 26), (y - 437) / 26))
-    draw.line([pan[0], pan[1]], fill=(255, 232, 160, 255), width=2)
-    arm = [(cx + 132, 536), (cx + 156, 452), (cx + 178, 420), (cx + 196, 402), (cx + 208, 396)]
-    draw.line(arm, fill=(18, 20, 28, 255), width=9)
-    draw.line([(x - 2, y - 1) for x, y in arm], fill=(70, 78, 96, 255), width=2)
-    cord = [(cx + 208, 396), (cx + 222, 378), (cx + 226, 368)]
-    draw.line(cord, fill=(120, 114, 98, 255), width=4)
+    # 1. 握り（手前）: 黒漆。赤い縁取りと、金の紋
+    lacquer = [(cx - 250, 494), (cx + 250, 494), (cx + 440, SCOPE_H), (cx - 440, SCOPE_H)]
+    def black(x, y):
+        shine = math.exp(-((x - (cx - 120)) ** 2) / 9000) * 0.5
+        return mixc((16, 11, 14), (74, 58, 62), shine + (y - 494) / 82 * 0.08)
+    _fill(image, lacquer, black)
+    draw.line([(cx - 250, 494), (cx - 440, SCOPE_H)], fill=(168, 34, 34, 255), width=7)
+    draw.line([(cx + 250, 494), (cx + 440, SCOPE_H)], fill=(168, 34, 34, 255), width=7)
+    draw.line([(cx - 250, 494), (cx + 250, 494)], fill=gold + (255,), width=2)
+    mx, my = cx - 205, 544                                                            # 金の紋（丸に三つ葉）
+    draw.ellipse((mx - 17, my - 17, mx + 17, my + 17), outline=gold + (255,), width=3)
+    for dx, dy in ((0, -7), (-7, 5), (7, 5)): draw.ellipse((mx + dx - 5, my + dy - 5, mx + dx + 5, my + dy + 5), fill=gold + (255,))
+    # 赤い房（左の下から垂れる）
+    for k, dx in enumerate((-9, -5, -1, 3, 7, 11)):
+        draw.line([(cx - 330, 520), (cx - 338 + dx, SCOPE_H)], fill=(190 - k * 6, 36, 40, 255), width=4)
+    draw.ellipse((cx - 340, 512, cx - 320, 530), fill=gold + (255,), outline=gold_dark + (255,))
+
+    # 2. 銃身: 黒鉄の丸い短い銃身（円筒の陰影と、細い光の筋）
+    barrel = []
+    for y in range(apex_y, SCOPE_H, 6): barrel.append((cx - half_at(y) / 2 * 0.9, y))
+    for y in range(SCOPE_H - 1, apex_y - 1, -6): barrel.append((cx + half_at(y) / 2 * 0.9, y))
+    def iron(x, y):
+        half = max(1.0, half_at(y) / 2 * 0.9); u = max(-1.0, min(1.0, (x - cx) / half))
+        round_shade = math.sqrt(max(0.0, 1 - u * u))
+        light = 0.25 + 0.55 * round_shade - 0.28 * u + 0.5 * math.exp(-((u + 0.38) ** 2) / 0.006)
+        c = mixc((18, 24, 38), (128, 146, 182), light * 0.85)
+        return mixc(c, (88, 66, 50), 0.5) if rng.random() > 0.994 else c
+    _fill(image, barrel, iron)
+    draw = ImageDraw.Draw(image)
+    for y0, thick in ((420, 5), (466, 8), (520, 12)):                                 # 金の象嵌の帯（円筒に沿って、端が下に曲がる）
+        for x in range(int(cx - half_at(y0) / 2 * 0.9), int(cx + half_at(y0) / 2 * 0.9) + 1):
+            u = (x - cx) / max(1.0, half_at(y0) / 2 * 0.9)
+            yy = y0 + int(7 * u * u)
+            draw.line((x, yy, x, yy + thick), fill=mixc(gold_light, gold_dark, abs(u) ** 1.5) + (255,))
+    for y in range(apex_y + 18, SCOPE_H, 14):                                         # 銃身の上の、金の点の列
+        draw.ellipse((cx - 2, y - 2, cx + 2, y + 2), fill=gold + (255,))
+
+    # 3. 口金: 金のラッパ状に広がる
+    top = apex_y - 6
+    mouth = [(cx - 78, top), (cx + 78, top), (cx + 52, apex_y + 26), (cx - 52, apex_y + 26)]
+    _fill(image, mouth, lambda x, y: mixc(gold_light, gold_dark, (y - top) / 34 + abs(x - cx) / 400))
+    draw.line([mouth[0], mouth[1]], fill=(255, 240, 190, 255), width=3)
+    draw.line([mouth[3], mouth[2]], fill=(80, 56, 16, 255), width=2)
+
+    # 4. 小さな火皿と蛇杖、燃える火縄（右）
+    pan = [(cx + 74, 436), (cx + 112, 433), (cx + 117, 453), (cx + 78, 458)]
+    _fill(image, pan, lambda x, y: mixc(gold, gold_dark, (y - 433) / 26))
+    draw.line([pan[0], pan[1]], fill=gold_light + (255,), width=2)
+    serpentine = [(cx + 126, 500), (cx + 150, 440), (cx + 172, 410), (cx + 190, 394), (cx + 202, 388)]
+    draw.line(serpentine, fill=(14, 16, 24, 255), width=9)
+    draw.line([(x - 2, y - 1) for x, y in serpentine], fill=(80, 90, 112, 255), width=2)
+    draw.line([(cx + 202, 388), (cx + 216, 372), (cx + 220, 362)], fill=(120, 114, 98, 255), width=4)
     glow = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
     gp = glow.load()
-    gx, gy = cx + 226, 364
+    gx, gy = cx + 220, 358
     for y in range(int(gy - 32), int(gy + 32)):
         for x in range(int(gx - 32), int(gx + 32)):
             d = math.hypot(x - gx, y - gy)
-            if d < 32:
-                gp[x, y] = (255, int(140 - 60 * d / 32), 30, int(210 * (1 - d / 32) ** 2))
+            if d < 32: gp[x, y] = (255, int(140 - 60 * d / 32), 30, int(210 * (1 - d / 32) ** 2))
     image.alpha_composite(glow)
+    draw = ImageDraw.Draw(image)
     draw.ellipse((gx - 4, gy - 4, gx + 4, gy + 4), fill=(255, 238, 160, 255))
 
-    # 4. 小さな照門（手前の板。真ん中が U 字に切れる）。火縄銃より低く、狭い
-    top, notch_w, notch_bottom = 512, 46, 556
-    gate = Image.new('RGBA', (SCOPE_W, SCOPE_H), (0, 0, 0, 0))
-    g = ImageDraw.Draw(gate)
-    def blade(x, y):
-        edge = min(abs(x - (cx - 170)), abs(x - (cx + 170)))
-        base = mixc((20, 24, 32), (44, 50, 64), (y - top) / 64 * 0.5)
-        return mixc(base, (84, 94, 114), max(0.0, 1 - edge / 26) * 0.4)
-    _fill(gate, [(cx - 170, top), (cx + 170, top), (cx + 178, SCOPE_H), (cx - 178, SCOPE_H)], blade)
-    g.rectangle((cx - 170, top, cx + 170, top + 4), fill=(128, 140, 164, 255))
-    g.rectangle((cx - 170, top + 4, cx + 170, top + 7), fill=(10, 12, 18, 255))
-    notch = Image.new('L', (SCOPE_W, SCOPE_H), 0)
-    n = ImageDraw.Draw(notch)
-    n.rectangle((cx - notch_w / 2, top - 2, cx + notch_w / 2, notch_bottom - notch_w / 2), fill=255)
-    n.ellipse((cx - notch_w / 2, notch_bottom - notch_w, cx + notch_w / 2, notch_bottom), fill=255)
-    a = gate.split()[3]
-    a.paste(0, mask=notch)
-    gate.putalpha(a)
-    ring = ImageDraw.Draw(gate)
-    ring.line((cx - notch_w / 2, top, cx - notch_w / 2, notch_bottom - notch_w / 2), fill=(150, 162, 186, 255), width=2)
-    ring.line((cx + notch_w / 2, top, cx + notch_w / 2, notch_bottom - notch_w / 2), fill=(64, 72, 90, 255), width=2)
-    image.alpha_composite(gate)
-
-    # 5. 照星（大きめの真鍮の台・鉄の柱・玉）。銃口の中央に来る
+    # 5. 小さな V 字の照門（銃身の後ろ寄りの、金の台）
+    rx, ry = cx, 500
+    base = [(rx - 46, ry), (rx + 46, ry), (rx + 56, ry + 30), (rx - 56, ry + 30)]
+    _fill(image, base, lambda x, y: mixc(gold_light, gold_dark, (y - ry) / 30))
     draw = ImageDraw.Draw(image)
-    draw.rectangle((cx - 15, apex_y - 16, cx + 15, apex_y - 3), fill=(201, 160, 60, 255))
-    draw.line((cx - 15, apex_y - 16, cx + 15, apex_y - 16), fill=(250, 226, 150, 255), width=2)
-    draw.polygon([(cx - 5, apex_y - 16), (cx + 5, apex_y - 16), (cx + 3, apex_y - 50), (cx - 3, apex_y - 50)], fill=(26, 30, 40, 255))
-    draw.line((cx - 4, apex_y - 16, cx - 2, apex_y - 50), fill=(96, 108, 130, 255), width=1)
-    draw.ellipse((cx - 9, apex_y - 63, cx + 9, apex_y - 45), fill=(236, 200, 96, 255), outline=(60, 44, 12, 255))
-    draw.ellipse((cx - 5, apex_y - 59, cx - 1, apex_y - 55), fill=(255, 244, 190, 255))
+    draw.polygon([(rx - 20, ry), (rx + 20, ry), (rx, ry + 24)], fill=(8, 8, 14, 255))   # V 字の切れ込み
+    draw.line([(rx - 20, ry), (rx, ry + 24)], fill=(255, 240, 190, 255), width=2)
+    draw.line([(rx + 20, ry), (rx, ry + 24)], fill=(90, 64, 20, 255), width=2)
+
+    # 6. 照星: 金の輪（中は透明。輪の中の景色に、V 字の切れ込みをそろえて狙う）
+    draw.rectangle((cx - 8, apex_y - 28, cx + 8, apex_y - 6), fill=gold + (255,))
+    draw.ellipse((cx - 22, apex_y - 74, cx + 22, apex_y - 30), outline=gold + (255,), width=6)
+    draw.arc((cx - 22, apex_y - 74, cx + 22, apex_y - 30), 200, 290, fill=gold_light + (255,), width=3)
+    draw.ellipse((cx - 3, apex_y - 53, cx + 3, apex_y - 47), fill=(214, 40, 40, 255))   # 輪の中心の赤い点
+
+    # 7. 画面の下の角の枠: 金の縁の黒漆
+    for sign in (-1, 1):
+        corner = [(cx + sign * 512, 470), (cx + sign * 512, SCOPE_H), (cx + sign * 330, SCOPE_H)]
+        draw.polygon(corner, fill=(14, 10, 12, 255))
+        draw.line([corner[0], corner[2]], fill=gold + (255,), width=3)
+    draw.line([(0, SCOPE_H - 2), (SCOPE_W, SCOPE_H - 2)], fill=gold + (255,), width=3)
     return image
 
 
