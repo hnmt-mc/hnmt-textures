@@ -70,6 +70,20 @@ def gun_scope_view(archive):
     return archive.getinfo('assets/hnmt/textures/misc/gun_scope.png').file_size > 0
 
 
+YOKAI_KINDS = ('kooni', 'kappa', 'gaikotsu', 'oni')
+YOKAI_CUES = ('ambient', 'hurt', 'death')
+YOKAI_SOUNDS = tuple('yokai.%s.%s' % (kind, cue) for kind in YOKAI_KINDS for cue in YOKAI_CUES)
+
+
+def yokai_pack(archive):
+    """妖怪退治の鳴き声（12場面）と、頭にかぶせる物（4種のモデルと定義、共通の絵）が、すべて ZIP に入っているか。"""
+    if not blade_sounds(archive, YOKAI_SOUNDS): return False
+    for kind in YOKAI_KINDS:
+        for name in ('assets/hnmt/items/yokai/%s.json', 'assets/hnmt/models/item/yokai/%s.json'):
+            if archive.getinfo(name % kind).file_size <= 0: return False
+    return archive.getinfo('assets/hnmt/textures/item/yokai/parts.png').file_size > 0
+
+
 def capabilities(data):
     """ZIP に実際の素材が入っているときだけ、その機能の目印を載せる。目印ごとに、別々に確かめる（1つが欠けても、ほかは載せる）。"""
     checks = [
@@ -79,6 +93,7 @@ def capabilities(data):
         ('gun-sounds-v1', lambda archive: blade_sounds(archive, GUN_SOUNDS)),
         ('gun-screen-v1', gun_screens),
         ('gun-scope-v1', gun_scope_view),
+        ('yokai-v1', yokai_pack),
     ]
     found = []
     try:

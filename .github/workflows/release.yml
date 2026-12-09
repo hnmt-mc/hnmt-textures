@@ -26,6 +26,7 @@ jobs:
           python -m unittest discover -s tools -p 'test_rice_interaction.py'
           python -m unittest discover -s tools -p 'test_menu_icons.py'
           python -m unittest discover -s tools -p 'test_make_manifest.py'
+          python -m unittest discover -s tools -p 'test_yokai_assets.py'
           python -m unittest discover -s tools -p 'test_gun_display.py'
           python -m unittest discover -s tools -p 'test_blender_coolers.py'
           python -m unittest discover -s tools -p 'test_make_bedrock*.py'
