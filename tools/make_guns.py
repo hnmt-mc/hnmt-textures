@@ -214,11 +214,7 @@ def with_arms(name, head):
     head は、頭の描画に足す指定（26.1 からは transformation が要る）。"""
     import make_gun_models
     gun = name.replace('_loaded', '')
-    def arm(shape):
-        return {'type': 'minecraft:special', 'base': 'hnmt:item/gun/arm/%s_%s' % (gun, shape), 'model': {'type': 'minecraft:player_head'}, **head}
-
-    # 左腕は、持ち主が細い腕のスキンかで形を選ぶ（フラグは hnmt-gun が付ける）
-    arms = [{'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data', 'index': 0, 'on_true': arm('slim'), 'on_false': arm(side)}
+    arms = [{'type': 'minecraft:special', 'base': 'hnmt:item/gun/arm/%s_%s' % (gun, side), 'model': {'type': 'minecraft:player_head'}, **head}
             for side in make_gun_models.ARMS[gun]]
     return {'type': 'minecraft:composite', 'models': [
         {'type': 'minecraft:model', 'model': 'hnmt:item/gun/' + name},

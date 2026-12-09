@@ -34,22 +34,10 @@
                 "type": "minecraft:composite",
                 "models": [
                   {
-                    "type": "minecraft:condition",
-                    "property": "minecraft:custom_model_data",
-                    "index": 0,
-                    "on_true": {
-                      "type": "minecraft:special",
-                      "base": "hnmt:item/gun/arm/tanzutsu_slim",
-                      "model": {
-                        "type": "minecraft:player_head"
-                      }
-                    },
-                    "on_false": {
-                      "type": "minecraft:special",
-                      "base": "hnmt:item/gun/arm/tanzutsu_left",
-                      "model": {
-                        "type": "minecraft:player_head"
-                      }
+                    "type": "minecraft:special",
+                    "base": "hnmt:item/gun/arm/tanzutsu_right",
+                    "model": {
+                      "type": "minecraft:player_head"
                     }
                   }
                 ]

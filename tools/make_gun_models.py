@@ -176,26 +176,13 @@ def third_person(grip, scale):
     return {'rotation': [0, 0, 0], 'translation': [round(hand[i] - scale * (grip[i] - 8), 2) for i in range(3)], 'scale': [scale] * 3}
 
 
-# 一人称では、銃を剣の握りの位置より上げて大きく見せる（腕で下から支える形が画面に入るように）
-FIRST_PERSON_ZOOM = 1.23
-FIRST_PERSON_SHIFT = (-0.8, 2.4, 0.5)
-
-
-def held_first_person(grip, scale):
-    held = first_person(grip, round(scale * FIRST_PERSON_ZOOM, 2), 12, 1)
-    held['translation'] = [round(held['translation'][i] + FIRST_PERSON_SHIFT[i], 2) for i in range(3)]
-    return held
-
-
 def display(grip, scale, hidden=False):
     if hidden:
         tiny = {'rotation': [0, 0, 0], 'translation': [0, -8, -8], 'scale': [0.001] * 3}
         return {'firstperson_righthand': tiny, 'firstperson_lefthand': tiny, 'thirdperson_righthand': third_person(grip, scale), 'thirdperson_lefthand': third_person(grip, scale)}
-    held = held_first_person(grip, scale)
     return {
-        # 左手のとき、クライアントは移動の x と回転の y を自分で反転するので、右手と同じ値を書くと鏡写しになる
-        'firstperson_righthand': held,
-        'firstperson_lefthand': held,
+        'firstperson_righthand': first_person(grip, scale, 12, 1),
+        'firstperson_lefthand': first_person(grip, scale, 12, -1),
         'thirdperson_righthand': third_person(grip, scale),
         'thirdperson_lefthand': third_person(grip, scale),
         'gui': {'rotation': [0, -90, 45], 'translation': [0, 0, 0], 'scale': [round(scale * 0.8, 2)] * 3},
@@ -207,14 +194,13 @@ GRIPS = {'matchlock': ([8, 9, 17], 0.5), 'tanzutsu': ([8, 6, 14], 0.7)}
 
 # ---- 一人称の腕 ----
 # 本人の頭（8×8×8）を細長く引き伸ばして腕にする。横と奥行きをわずかに違えた比が、シェーダーの目印になる（make_arm_overlays.py）。
-ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47), 'slim': (0.40, 1.5, 0.50)}   # slim は細い腕のスキンの左腕
-ARM_SIZE = 0.78
-# 手の位置から肩へ向かう向き（右手で持つとき）。画面の下端へ伸ばす。手前（+z）を大きくすると、カメラに迫って巨大な塊になる
-ARM_DIRECTIONS = {'left': (-0.45, -0.89, 0.1)}
-# 手の先が来る、銃のモデル上の点（前の方の下側）
-HAND_POINTS = {('matchlock', 'left'): (8, 7.8, 5), ('tanzutsu', 'left'): (8, 7.0, 7)}
-# 左腕1本で支える
-ARMS = {'matchlock': ('left',), 'tanzutsu': ('left',)}
+ARM_SHAPES = {'right': (0.47, 1.5, 0.53), 'left': (0.53, 1.5, 0.47)}
+ARM_SIZE = 0.55
+# 手の位置から肩へ向かう向き（右手で持つとき）。手前（+z）を大きくすると、カメラに迫って巨大な塊になる
+ARM_DIRECTIONS = {'right': (0.45, -0.8, 0.4), 'left': (-0.6, -0.75, 0.25)}
+# 手の先が来る、銃のモデル上の点。握りの端は画面の下の外になるので、見える所に置く
+HAND_POINTS = {('matchlock', 'right'): (8, 9, 12), ('matchlock', 'left'): (8, 8, 5), ('tanzutsu', 'right'): (8, 8, 11)}
+ARMS = {'matchlock': ('right', 'left'), 'tanzutsu': ('right',)}
 
 
 def minecraft_rotation(degrees):
@@ -229,21 +215,21 @@ def minecraft_rotation(degrees):
 
 def arm_hand(gun, side):
     """手の先が来る位置（display の座標）。"""
-    held = held_first_person(*GRIPS[gun])
+    grip, scale = GRIPS[gun]
+    held = first_person(grip, scale, 12, 1)
     offset = apply(rot(0, 12, 0), [HAND_POINTS[gun, side][i] - 8 for i in range(3)])
-    return [held['translation'][i] + held['scale'][i] * offset[i] for i in range(3)]
+    return [held['translation'][i] + scale * offset[i] for i in range(3)]
 
 
 def arm_model(gun, side):
     """腕の土台のモデル。頭の下の端（腕の手先）を hand に置き、上の端を肩の向きへ伸ばす。
     左手持ちのとき、クライアントは移動の x と回転の y・z を自分で反転するので、右手と同じ値を書く。"""
-    place = 'left' if side == 'slim' else side   # 細い腕は、左腕と同じ位置と向き
-    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[place]))
-    direction = [v / length for v in ARM_DIRECTIONS[place]]
+    length = math.sqrt(sum(v * v for v in ARM_DIRECTIONS[side]))
+    direction = [v / length for v in ARM_DIRECTIONS[side]]
     z = math.asin(-direction[0])                  # Minecraft の回転は X・Y・Z の順に掛かる
     x = math.atan2(direction[2], direction[1])
     scale = [round(v * ARM_SIZE, 4) for v in ARM_SHAPES[side]]
-    hand = arm_hand(gun, place)
+    hand = arm_hand(gun, side)
     translation = [round(hand[i] + 8 * scale[1] * direction[i], 2) for i in range(3)]
     transform = {'rotation': [round(math.degrees(x), 2), 0, round(math.degrees(z), 2)], 'translation': translation, 'scale': scale}
     return {'textures': {'particle': TEXTURE}, 'display': {'firstperson_righthand': transform, 'firstperson_lefthand': transform}}

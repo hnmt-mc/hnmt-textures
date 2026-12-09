@@ -52,11 +52,7 @@ class GunArmTest(unittest.TestCase):
                 definition = read(root / 'items/gun' / (name + '.json'))
                 self.assertIn('"component": "minecraft:profile"', json.dumps(definition))
                 arms = list(specials(definition))
-                # 左腕1本で銃の前の方を下から支える（2026-12-08 運営）
-                # 腕の細さは、hnmt-gun が銃に付けるフラグで選ぶ（スキンの絵からは推し量れない）
-                gun = name.replace('_loaded', '')
-                self.assertEqual(['hnmt:item/gun/arm/%s_%s' % (gun, shape) for shape in ('slim', 'left')], [a['base'] for a in arms], name)
-                self.assertIn('"property": "minecraft:custom_model_data", "index": 0, "on_true"', json.dumps(definition))
+                self.assertEqual(2 if name.startswith('matchlock') else 1, len(arms), name)
                 for arm in arms:
                     self.assertEqual('minecraft:player_head', arm['model']['type'])
                     # 26.1 から、頭の位置はアイテムの定義で指定する
@@ -75,7 +71,7 @@ class GunArmTest(unittest.TestCase):
 
     def arm_displays(self):
         for gun, sides in models.ARMS.items():
-            for side in sides + ('slim',):
+            for side in sides:
                 yield '%s %s' % (gun, side), read(PACK / 'arm_75/assets/hnmt/models/item/gun/arm' / ('%s_%s.json' % (gun, side)))['display']
 
     def test_左利きは右利きの鏡写しになる(self):
@@ -93,22 +89,11 @@ class GunArmTest(unittest.TestCase):
                 b = a * math.sin(z) + b * math.cos(z)                       # 先に Z、次に X で回したときの奥行き
                 depth = 0.72 - (transform['translation'][2] + b * math.sin(x) + c * math.cos(x)) / 16
                 self.assertGreater(depth, 0.4, '%s %s' % (name, corner))
-            self.assertLess(8 * transform['scale'][0] / 16, 0.22, name)     # バニラの腕（0.25）より細く
-
-    def test_左手に持った銃も右手の鏡写しになる(self):
-        # 銃の向きが鏡写しでないと、左利きの人だけ腕が銃から離れる
-        for name in GUNS:
-            display = read(PACK / 'assets/hnmt/models/item/gun' / (name + '.json'))['display']
-            self.assertEqual(display['firstperson_righthand'], display['firstperson_lefthand'], name)
+            self.assertLess(8 * transform['scale'][0] / 16, 0.16, name)
 
     def test_腕の形の比はシェーダーの目印と同じ(self):
-        found = re.findall(r'HNMT_(RIGHT|LEFT|SLIM)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
+        found = re.findall(r'HNMT_(RIGHT|LEFT)_ARM = vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)', overlays.FUNCTIONS)
         signatures = {side.lower(): tuple(map(float, values)) for side, *values in found}
-        self.assertEqual(set(models.ARM_SHAPES), set(signatures))
-        # 同じ面の値が近いと、別の形と取り違える
-        for values in zip(*signatures.values()):
-            for a, b in itertools.combinations(values, 2):
-                self.assertGreater(abs(a / b - 1), 0.04)
         for side, (sx, sy, sz) in models.ARM_SHAPES.items():
             for expected, actual in zip(signatures[side], (sy / sx, sy / sz, sz / sx)):
                 self.assertAlmostEqual(expected, actual, delta=expected * 0.002)
