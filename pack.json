@@ -1,0 +1,16 @@
+{
+  "version": "v0.12.4",
+  "capabilities": [
+    "blade-sounds-v1",
+    "blade-attack-sounds-v1",
+    "blade-screen-v1",
+    "gun-sounds-v1",
+    "gun-screen-v1",
+    "gun-scope-v1",
+    "yokai-v1",
+    "rice-held-harvest-v1"
+  ],
+  "url": "https://raw.githubusercontent.com/hnmt-mc/hnmt-textures/98d78c998a3c2f9175eb3150f40090c5b2be3dc5/hnmt-textures.zip",
+  "sha1": "654c1ed997530a2c0e497c783eb981ec0135c80b",
+  "id": "118fa5cf-fb9a-550f-a84f-c832dc45b447"
+}
