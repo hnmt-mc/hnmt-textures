@@ -110,5 +110,101 @@
         "volume": 0.9
       }
     ]
+  },
+  "yokai.kooni.ambient": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kooni_ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.kooni.hurt": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kooni_hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.kooni.death": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kooni_death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.kappa.ambient": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kappa_ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.kappa.hurt": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kappa_hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.kappa.death": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/kappa_death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.gaikotsu.ambient": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/gaikotsu_ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.gaikotsu.hurt": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/gaikotsu_hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.gaikotsu.death": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/gaikotsu_death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.oni.ambient": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/oni_ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.oni.hurt": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/oni_hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "yokai.oni.death": {
+    "sounds": [
+      {
+        "name": "hnmt:yokai/oni_death",
+        "volume": 1.0
+      }
+    ]
   }
 }

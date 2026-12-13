@@ -46,6 +46,21 @@ Minecraft サーバー「日ノ本鯖」の、リソースパックの元デー�
 魚の ID: `unagi`・`salmon`・`kohada`・`konoshiro`・`tai`・`hirame`・`saba`・`hamachi`・`buri`・`ika`・`kanpachi`・`maguro`（出世魚は、若魚と成魚で別の見た目）。
 釣竿の ID: `bamboo`・`keiryu_nami`・`keiryu_jo`・`iso_nami`・`iso_jo`・`fune_nami`・`fune_jo`。餌の ID: `mimizu`・`ebi`・`iwashi`・`ika_no_mi`。
 
+## 妖怪（夜の妖怪退治）の鳴き声と頭の飾り
+
+hnmt-core 1.96.0 の夜の妖怪退治（小鬼・河童・骸骨・大鬼）の、鳴き声と頭の飾りです。**どちらも仮の素材**で、運営があとで差し替えます（同じファイル名で置き換えるだけ）。`pack.json` の `capabilities` に `yokai-v1` が載るのは、12の鳴き声と4つの飾りがすべて ZIP に入っているときだけです。このパックを読み込んだ Java 版の人にだけ、専用の音と飾りが出ます（それ以外は、バニラの音・飾りなし）。統合版は未対応です。
+
+| 場所 | 内容 |
+| --- | --- |
+| `assets/hnmt/sounds/yokai/<名前>_<場面>.ogg` | 鳴き声12種（モノラルの Ogg Vorbis。場面は `ambient`・`hurt`・`death`） |
+| `assets/hnmt/sounds.json` | 音の定義 `yokai.<名前>.<場面>` |
+| `assets/hnmt/items/yokai/<名前>.json`・`models/item/yokai/<名前>.json` | 頭の飾りのアイテム定義とモデル（小鬼の角・河童の皿・骸骨の冠・大鬼の角と輪） |
+| `assets/hnmt/textures/item/yokai/parts.png` | 4種が共通で使う、色を塗り分けた 16x16 の絵 |
+
+- 作り方は `tools/make_yokai.py`（絵・モデル・定義・`sounds.json`）。`--sounds` を付けると、numpy と soundfile で鳴き声の ogg を作り直します（ogg は入れてあるので、作り直すときだけ。`pip install numpy soundfile`）。
+- 検査は `tools/test_yokai_assets.py`。ogg がモノラルの Vorbis か、モデルの UV が絵の中に収まるか、目印が材料のそろったときだけ載るか、を見ます。
+- **ゲーム内での見え方・聞こえ方は、まだ確認していません**（特に、頭の飾りの大きさと位置）。
+
 ## 料理・素材の追加分
 
 元のアイコンは32×32・RGBA・透過PNGです（米作り7種類だけは、バニラの作物に近い16×16です）。魚12・釣竿14状態・餌4・料理32・素材3・米作り7の計72種類があります。
