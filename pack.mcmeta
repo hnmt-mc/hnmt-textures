@@ -2,6 +2,14 @@
   "pack": {
     "description": "日ノ本鯖 魚と釣竿と餌の見た目",
     "min_format": 75,
-    "max_format": 75
+    "max_format": 97
+  },
+  "overlays": {
+    "entries": [
+      { "directory": "arm_75", "min_format": 75, "max_format": 75 },
+      { "directory": "arm_84", "min_format": 84, "max_format": 84 },
+      { "directory": "arm_88", "min_format": 88, "max_format": 88 },
+      { "directory": "arm_97", "min_format": 97, "max_format": 97 }
+    ]
   }
 }

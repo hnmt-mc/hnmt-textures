@@ -12,10 +12,10 @@ if [ "$1" = "flat" ]; then
   OUT=hnmt-textures-flat.zip; SRC=$ROOT
 else
   rm -rf "$B/stage3d" && mkdir -p "$B/stage3d"
-  cp -R pack.mcmeta assets "$B/stage3d/"
+  cp -R pack.mcmeta assets arm_* "$B/stage3d/"
   cp -R models3d/. "$B/stage3d/assets/hnmt/models/item/"
   OUT=hnmt-textures.zip; SRC=$B/stage3d
 fi
 rm -f "$B/$OUT"
-(cd "$SRC" && zip -qr -X "$B/$OUT" pack.mcmeta assets)
+(cd "$SRC" && zip -qr -X "$B/$OUT" pack.mcmeta assets arm_*)
 shasum -a 1 "$B/$OUT"

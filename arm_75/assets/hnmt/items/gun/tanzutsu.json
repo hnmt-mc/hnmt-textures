@@ -1,0 +1,58 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "hnmt:item/gun/tanzutsu_icon"
+        }
+      },
+      {
+        "when": [
+          "firstperson_righthand",
+          "firstperson_lefthand"
+        ],
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "hnmt:item/gun/tanzutsu"
+            },
+            {
+              "type": "minecraft:condition",
+              "property": "minecraft:has_component",
+              "component": "minecraft:profile",
+              "on_true": {
+                "type": "minecraft:composite",
+                "models": [
+                  {
+                    "type": "minecraft:special",
+                    "base": "hnmt:item/gun/arm/tanzutsu_right",
+                    "model": {
+                      "type": "minecraft:player_head"
+                    }
+                  }
+                ]
+              },
+              "on_false": {
+                "type": "minecraft:empty"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "hnmt:item/gun/tanzutsu"
+    }
+  }
+}
