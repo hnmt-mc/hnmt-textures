@@ -196,6 +196,10 @@ class AllItemsTests(unittest.TestCase):
         # 町のメニューのアイコンは、平らな絵の品（3Dモデルは持たない）。GUI のボタンとして、統合版にも出す。
         with open(os.path.join(self.ROOT, "tools", "menu_icons.json"), encoding="utf-8") as handle:
             items |= {"menu/" + name for name in json.load(handle)}
+        # 鉱石・原石・鍵（ore/*）は、平らなアイコンの品（3Dモデルは持たない）。持ち物のアイテムなので、統合版にも出す。
+        # 対応表からは拾わず、絵を作る一覧と突き合わせて、足し忘れと消し忘れの両方に気付けるようにする。
+        from make_ore_art import ICONS as ORE_ICONS
+        items |= {"ore/" + icon for icon, *_ in ORE_ICONS}
         # RTPの地図壁のタイルは、平らな絵の品（3Dモデルは持たない）。額縁に入れるので、統合版にも出す。
         items |= {"rtp/%d_%d" % (col, row) for row in range(6) for col in range(6)}
         # 釣竿は入れない。統合版では、カスタムアイテムにすると、釣りボタンが出ず、手に持つ向きも反転するので、
