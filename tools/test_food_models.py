@@ -60,6 +60,27 @@ class FoodModelTests(unittest.TestCase):
                     u0, v0, u1, v1 = face['uv']
                     self.assertTrue(0 <= u0 < u1 <= 16 and 0 <= v0 < v1 <= 16)
 
+    def test_dishes_lie_flat_on_the_item_frame(self):
+        # 額縁の中では -z が手前です。皿の上（+y）が手前を向けば、床の額縁では皿が寝ます。
+        for name, _ in DISHES:
+            model = json.loads((PACK / 'models3d/dish' / (name + '.json')).read_text())
+            fixed = model['display']['fixed']
+            x, y, z = (math.radians(v) for v in fixed['rotation'])
+            # (0,1,0) を Z、Y、X の順に回した向き
+            px, py, pz = -math.sin(z), math.cos(z), 0.0
+            px, pz = px * math.cos(y) + pz * math.sin(y), -px * math.sin(y) + pz * math.cos(y)
+            py, pz = py * math.cos(x) - pz * math.sin(x), py * math.sin(x) + pz * math.cos(x)
+            self.assertAlmostEqual(pz, -1.0, places=6, msg=name)
+            scale = fixed['scale'][0]
+            low = min(p['from'][1] for p in model['elements'])
+            # 革の面はアイテムの中心より 1px 奥です。皿の底をそこに合わせます。
+            bottom = fixed['translation'][2] + (8 - low) * scale
+            self.assertAlmostEqual(bottom, 1.0, delta=0.3, msg=name)
+            width = max(max(p['to'][i] for p in model['elements']) - min(p['from'][i] for p in model['elements'])
+                        for i in (0, 2))
+            # 額縁は半分の大きさで映すので、内側の 10px に収めます。
+            self.assertTrue(6.5 <= width * scale * 0.5 <= 10, (name, width * scale * 0.5))
+
     def test_native_exports_retain_all_geometry_and_texture_references(self):
         for name, _ in DISHES:
             model = json.loads((PACK / 'models3d/dish' / (name + '.json')).read_text())
