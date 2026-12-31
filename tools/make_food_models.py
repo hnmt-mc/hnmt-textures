@@ -13,7 +13,8 @@ PROJECTS = PACK / 'blockbench/dish'
 DISPLAY = {
     'gui': {'rotation': [35, 225, 0], 'translation': [0, 1, 0], 'scale': [0.94] * 3},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5] * 3},
-    'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, -1], 'scale': [0.85] * 3},
+    # 額縁の中では -z が手前なので、皿の上を手前へ向けて寝かせる。移動は、皿の底を額縁の革の面に合わせる値。
+    'fixed': {'rotation': [-90, 180, 0], 'translation': [0, 0, -7.9], 'scale': [1.2] * 3},
     'firstperson_righthand': {'rotation': [0, -35, 0], 'translation': [0, 1, 0], 'scale': [0.65] * 3},
     'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2, 0], 'scale': [0.55] * 3},
 }
